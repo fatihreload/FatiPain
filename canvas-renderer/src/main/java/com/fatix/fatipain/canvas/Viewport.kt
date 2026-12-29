@@ -1,0 +1,57 @@
+package com.fatix.fatipain.canvas
+
+import androidx.compose.runtime.*
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.unit.IntSize
+import kotlin.math.*
+
+enum class Paper { White, Cream, Black, Transparent }
+
+class Viewport {
+    var document by mutableStateOf(IntSize(2048, 2048)); private set
+    var paper by mutableStateOf(Paper.White)
+    var scale by mutableFloatStateOf(1f); private set
+    var degrees by mutableFloatStateOf(0f); private set
+    var offset by mutableStateOf(Offset.Zero); private set
+    private var view = IntSize.Zero
+
+    fun resize(size: IntSize) {
+        val first = view == IntSize.Zero
+        view = size
+        if (first) fit()
+    }
+
+    fun newDocument(width: Int, height: Int) {
+        document = IntSize(width, height)
+        fit()
+    }
+
+    fun fit() {
+        if (view.width == 0 || view.height == 0) return
+        scale = 0.9f * min(view.width.toFloat() / document.width, view.height.toFloat() / document.height)
+        degrees = 0f
+        offset = Offset.Zero
+    }
+
+    fun toDocument(p: Offset): Offset {
+        val v = p - Offset(view.width / 2f, view.height / 2f) - offset
+        val r = Math.toRadians(-degrees.toDouble())
+        val x = v.x * cos(r).toFloat() - v.y * sin(r).toFloat()
+        val y = v.x * sin(r).toFloat() + v.y * cos(r).toFloat()
+        return Offset(x / scale + document.width / 2f, y / scale + document.height / 2f)
+    }
+
+    /** Keeps the document point under the fingers fixed while zooming and rotating. */
+    fun transform(centroid: Offset, pan: Offset, zoom: Float, rotation: Float) {
+        val next = (scale * zoom).coerceIn(0.05f, 32f)
+        val z = next / scale
+        val c = centroid - Offset(view.width / 2f, view.height / 2f)
+        val v = offset - c
+        val r = Math.toRadians(rotation.toDouble())
+        val cos = cos(r).toFloat()
+        val sin = sin(r).toFloat()
+        offset = c + pan + Offset(v.x * cos - v.y * sin, v.x * sin + v.y * cos) * z
+        scale = next
+        degrees = (degrees + rotation) % 360f
+    }
+}

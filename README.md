@@ -1,2 +1,4 @@
-# FatiPain
-FatiPain
+# FatiPain: Stage 2 (drawing engine and brushes)
+Push the contents of this folder to the root of a GitHub repository.
+APKs appear under Actions > the latest run > Artifacts.
+Release APKs use a temporary debug key, so an update may require uninstalling first.
