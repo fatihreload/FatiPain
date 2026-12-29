@@ -5,15 +5,23 @@ import kotlin.math.*
 import kotlin.random.Random
 
 const val TILE = 256
+const val SIDE = TILE + 2
 
 /** Raster engine with sparse tiles: memory is used only where paint exists. */
 class DrawingEngine {
     private var width = 2048
     private var height = 2048
-    val tiles = HashMap<Point, Bitmap>()
+    var layers = listOf(Layer(1, "Layer 1")); private set
+    var active = 0; private set
     val stroke = HashMap<Point, Bitmap>()
-    private val backup = HashMap<Point, Bitmap>()
-    private val maxTiles = (Runtime.getRuntime().maxMemory() / 2 / (TILE * TILE * 4)).toInt()
+    var working = HashMap<Point, Bitmap>(); private set
+    private val owned = HashSet<Point>()
+    private val past = ArrayDeque<Pair<List<Layer>, Int>>()
+    private val future = ArrayDeque<Pair<List<Layer>, Int>>()
+    val canUndo get() = past.isNotEmpty()
+    val canRedo get() = future.isNotEmpty()
+    private var used = 0
+    private val maxTiles = (Runtime.getRuntime().maxMemory() / 2 / (SIDE * SIDE * 4)).toInt()
     var full = false; private set
     var brush: Brush? = null; private set
     private val canvas = Canvas()
@@ -28,15 +36,48 @@ class DrawingEngine {
     private var started = false
 
     fun reset(w: Int, h: Int) {
-        cancel(); tiles.clear(); width = w; height = h; full = false
+        cancel(); past.clear(); future.clear(); width = w; height = h
+        layers = listOf(Layer(1, "Layer 1")); active = 0; used = 0; full = false
+    }
+
+    fun select(index: Int) { cancel(); active = index.coerceIn(layers.indices) }
+
+    /** Every document change goes through here. Committed bitmaps are never modified again. */
+    fun commit(next: List<Layer>, index: Int = active) {
+        cancel()
+        past.addLast(layers to active); future.clear()
+        layers = next; active = index.coerceIn(next.indices)
+        trim()
+    }
+
+    private fun trim() {
+        fun count() = (past + future + listOf(layers to active))
+            .flatMap { s -> s.first.flatMap { it.tiles.values } }.toHashSet().size
+        used = count()
+        while (past.isNotEmpty() && (past.size > 30 || used > maxTiles)) { past.removeFirst(); used = count() }
+        full = used >= maxTiles
+    }
+
+    fun undo() = step(past, future)
+    fun redo() = step(future, past)
+    private fun step(from: ArrayDeque<Pair<List<Layer>, Int>>, to: ArrayDeque<Pair<List<Layer>, Int>>) {
+        cancel()
+        val state = from.removeLastOrNull() ?: return
+        to.addLast(layers to active)
+        layers = state.first; active = state.second
+        trim()
     }
 
     fun begin(b: Brush, color: Int) {
+        val layer = layers[active]
+        val erase = b.type == BrushType.Eraser
+        if (layer.locked || !layer.visible || (erase && layer.alphaLock)) return
         brush = b
         started = false
+        if (erase) working = HashMap(layer.tiles)
         tip = tips.getOrPut(b.texture to b.hardness) { makeTip(b.texture, b.hardness) }
         dab.color = color
-        dab.xfermode = if (b.type == BrushType.Eraser) PorterDuffXfermode(PorterDuff.Mode.DST_OUT) else null
+        dab.blendMode = if (erase) BlendMode.DST_OUT else null
     }
 
     fun point(px: Float, py: Float, p: Float, finishing: Boolean = false) {
@@ -70,45 +111,57 @@ class DrawingEngine {
         if (erase) alpha *= b.opacity
         dab.alpha = (alpha * 255).roundToInt().coerceIn(1, 255)
         rect.set(-r, -r, r, r)
-        val reach = r * 1.42f
+        val reach = r * 1.42f + 1
         val left = max(0, floor((cx - reach) / TILE).toInt())
         val right = min((width - 1) / TILE, floor((cx + reach) / TILE).toInt())
         val top = max(0, floor((cy - reach) / TILE).toInt())
         val bottom = min((height - 1) / TILE, floor((cy + reach) / TILE).toInt())
+        // Chosen once per dab, so neighbouring tiles match.
+        val turn = if (b.texture == Texture.Grain) Random.nextFloat() * 360 else angle
         for (i in left..right) for (j in top..bottom) {
             val key = Point(i, j)
             val target = if (erase) {
-                tiles[key]?.also { if (key !in backup) backup[key] = it.copy(Bitmap.Config.ARGB_8888, true) }
+                if (key !in owned) working[key]?.let { working[key] = it.copy(Bitmap.Config.ARGB_8888, true); owned.add(key) }
+                working[key]
             } else stroke[key] ?: newTile()?.also { stroke[key] = it }
             if (target == null) continue
             canvas.setBitmap(target)
             canvas.save()
-            canvas.translate(cx - i * TILE, cy - j * TILE)
-            canvas.rotate(if (b.texture == Texture.Grain) Random.nextFloat() * 360 else angle)
+            canvas.translate(cx - i * TILE + 1, cy - j * TILE + 1) // 1 px gutter
+            canvas.rotate(turn)
             canvas.drawBitmap(tip, null, rect, dab)
             canvas.restore()
         }
     }
 
     private fun newTile(): Bitmap? {
-        if (tiles.size + stroke.size >= maxTiles) { full = true; return null }
-        return Bitmap.createBitmap(TILE, TILE, Bitmap.Config.ARGB_8888)
+        if (used + stroke.size >= maxTiles) { full = true; return null }
+        return Bitmap.createBitmap(SIDE, SIDE, Bitmap.Config.ARGB_8888)
     }
 
     fun end() {
         val b = brush ?: return
-        val merge = Paint().apply { alpha = (b.opacity * 255).roundToInt() }
-        for ((key, source) in stroke) {
-            val target = tiles.getOrPut(key) { Bitmap.createBitmap(TILE, TILE, Bitmap.Config.ARGB_8888) }
-            canvas.setBitmap(target)
-            canvas.drawBitmap(source, 0f, 0f, merge)
+        val layer = layers[active]
+        val map = if (b.type == BrushType.Eraser) working else HashMap(layer.tiles)
+        var changed = owned.isNotEmpty()
+        val merge = Paint().apply {
+            alpha = (b.opacity * 255).roundToInt()
+            if (layer.alphaLock) blendMode = BlendMode.SRC_ATOP
         }
-        stroke.clear(); backup.clear(); brush = null
+        for ((key, source) in stroke) {
+            val old = map[key]
+            if (old == null && layer.alphaLock) continue
+            val out = old?.copy(Bitmap.Config.ARGB_8888, true) ?: Bitmap.createBitmap(SIDE, SIDE, Bitmap.Config.ARGB_8888)
+            canvas.setBitmap(out)
+            canvas.drawBitmap(source, 0f, 0f, merge)
+            map[key] = out
+            changed = true
+        }
+        if (changed) commit(layers.toMutableList().also { it[active] = layer.copy(tiles = map) }) else cancel()
     }
 
     fun cancel() {
-        tiles.putAll(backup)
-        stroke.clear(); backup.clear(); brush = null
+        stroke.clear(); owned.clear(); working = HashMap(); brush = null
     }
 
     private fun makeTip(texture: Texture, hardness: Float): Bitmap {

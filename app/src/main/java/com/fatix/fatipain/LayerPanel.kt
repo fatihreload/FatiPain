@@ -1,0 +1,74 @@
+package com.fatix.fatipain
+
+import androidx.compose.foundation.*
+import androidx.compose.foundation.layout.*
+import androidx.compose.material3.*
+import androidx.compose.runtime.*
+import androidx.compose.ui.*
+import androidx.compose.ui.unit.dp
+import com.fatix.fatipain.engine.*
+import kotlin.math.roundToInt
+
+@Composable
+fun LayerPanel(studio: StudioViewModel, modifier: Modifier) {
+    val engine = studio.engine
+    studio.frame.intValue // recompose after engine changes
+    val layer = engine.layers[engine.active]
+    var renaming by remember { mutableStateOf<String?>(null) }
+    var menu by remember { mutableStateOf(false) }
+    fun act(f: DrawingEngine.() -> Unit) { engine.f(); studio.frame.intValue++ }
+
+    Surface(modifier.width(290.dp), MaterialTheme.shapes.extraLarge, MaterialTheme.colorScheme.surface.copy(alpha = 0.93f)) {
+        Column(Modifier.heightIn(max = 430.dp).verticalScroll(rememberScrollState()).padding(10.dp)) {
+            engine.layers.indices.reversed().forEach { i ->
+                val l = engine.layers[i]
+                Row(Modifier.fillMaxWidth()
+                    .background(if (i == engine.active) MaterialTheme.colorScheme.primary.copy(alpha = 0.22f) else androidx.compose.ui.graphics.Color.Transparent)
+                    .clickable { act { select(i) } }, verticalAlignment = Alignment.CenterVertically) {
+                    Checkbox(l.visible, { act { select(i); change { it.copy(visible = !it.visible) } } })
+                    Text((if (l.clip) "↳ " else "") + l.name + (if (l.locked) " 🔒" else ""))
+                }
+            }
+            Buttons {
+                TextButton({ act { addLayer() } }) { Text("Add") }
+                TextButton({ act { duplicateLayer() } }) { Text("Duplicate") }
+                TextButton({ act { deleteLayer() } }, enabled = engine.layers.size > 1 && !layer.locked) { Text("Delete") }
+            }
+            Buttons {
+                TextButton({ act { moveLayer(1) } }, enabled = engine.active < engine.layers.lastIndex) { Text("Up") }
+                TextButton({ act { moveLayer(-1) } }, enabled = engine.active > 0) { Text("Down") }
+                TextButton({ act { mergeDown() } }, enabled = engine.canMerge) { Text("Merge") }
+                TextButton({ renaming = layer.name }) { Text("Rename") }
+            }
+            Buttons {
+                FilterChip(layer.locked, { act { change { it.copy(locked = !it.locked) } } }, { Text("Lock") })
+                FilterChip(layer.alphaLock, { act { change { it.copy(alphaLock = !it.alphaLock) } } }, { Text("Alpha") })
+                FilterChip(layer.clip, { act { change { it.copy(clip = !it.clip) } } }, { Text("Clip") }, enabled = engine.active > 0)
+            }
+            var opacity by remember(layer.id, layer.opacity) { mutableFloatStateOf(layer.opacity) }
+            Text("Opacity ${(opacity * 100).roundToInt()}%")
+            // Applied on release: one drag is one undo step.
+            Slider(opacity, { opacity = it }, onValueChangeFinished = { act { change { it.copy(opacity = opacity) } } })
+            Box {
+                TextButton({ menu = true }) { Text("Blend: ${layer.blend.name}") }
+                DropdownMenu(menu, { menu = false }) {
+                    Blend.entries.forEach { b ->
+                        DropdownMenuItem({ Text(b.name) }, { menu = false; act { change { it.copy(blend = b) } } })
+                    }
+                }
+            }
+        }
+    }
+    renaming?.let { name ->
+        AlertDialog(
+            onDismissRequest = { renaming = null },
+            text = { OutlinedTextField(name, { renaming = it.take(30) }, label = { Text("Layer name") }, singleLine = true) },
+            confirmButton = { TextButton({ act { change { it.copy(name = name) } }; renaming = null }, enabled = name.isNotBlank()) { Text("Rename") } },
+            dismissButton = { TextButton({ renaming = null }) { Text("Cancel") } }
+        )
+    }
+}
+
+@Composable
+private fun Buttons(content: @Composable RowScope.() -> Unit) =
+    Row(Modifier.horizontalScroll(rememberScrollState()), Arrangement.spacedBy(4.dp), content = content)

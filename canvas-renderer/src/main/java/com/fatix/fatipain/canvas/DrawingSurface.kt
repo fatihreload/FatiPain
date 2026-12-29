@@ -26,7 +26,6 @@ fun DrawingSurface(
     val touch = remember { TouchController(viewport, engine) { frame.intValue++ } }
     touch.brush = brush
     touch.color = color
-    val tilePaint = remember { android.graphics.Paint() }
     val checker = remember {
         val pixels = IntArray(64 * 64) { i ->
             if ((i % 64 / 32 + i / 64 / 32) % 2 == 0) 0xFFFFFFFF.toInt() else 0xFFCCCCCC.toInt()
@@ -56,15 +55,7 @@ fun DrawingSurface(
             }
             frame.intValue // redraw when the engine changes
             clipRect(0f, 0f, w, h) {
-                drawIntoCanvas { target ->
-                    tilePaint.isFilterBitmap = viewport.scale < 2f
-                    fun layer(tiles: Map<android.graphics.Point, Bitmap>, opacity: Float) {
-                        tilePaint.alpha = (opacity * 255).toInt()
-                        tiles.forEach { (k, t) -> target.nativeCanvas.drawBitmap(t, k.x * TILE.toFloat(), k.y * TILE.toFloat(), tilePaint) }
-                    }
-                    layer(engine.tiles, 1f)
-                    layer(engine.stroke, engine.brush?.opacity ?: 1f)
-                }
+                drawIntoCanvas { engine.render(it.nativeCanvas, viewport.scale < 2f, viewport.paper == Paper.Transparent) }
             }
         }
     }

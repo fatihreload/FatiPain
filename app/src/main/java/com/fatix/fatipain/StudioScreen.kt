@@ -16,9 +16,11 @@ import kotlin.math.roundToInt
 @Composable
 fun StudioScreen(studio: StudioViewModel) {
     val viewport = studio.viewport
+    var showLayers by remember { mutableStateOf(false) }
     var creating by remember { mutableStateOf(false) }
     Box(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background)) {
         DrawingSurface(viewport, studio.engine, studio.frame, { studio.brush }, { studio.color.toInt() }, Modifier.fillMaxSize())
+        if (showLayers) LayerPanel(studio, Modifier.align(Alignment.TopEnd).safeDrawingPadding().padding(8.dp))
         val full by remember { derivedStateOf { studio.frame.intValue; studio.engine.full } }
         if (full) Text("Memory limit reached. Use a smaller canvas.", Modifier.align(Alignment.TopCenter).safeDrawingPadding(), MaterialTheme.colorScheme.error)
         Column(
@@ -27,6 +29,11 @@ fun StudioScreen(studio: StudioViewModel) {
         ) {
         BrushPanel(studio)
         GlassBar {
+            val engine = studio.engine
+            studio.frame.intValue
+            TextButton({ engine.undo(); studio.frame.intValue++ }, enabled = engine.canUndo) { Text("Undo") }
+            TextButton({ engine.redo(); studio.frame.intValue++ }, enabled = engine.canRedo) { Text("Redo") }
+            TextButton({ showLayers = !showLayers }) { Text("Layers") }
             TextButton({ creating = true }) { Text("New") }
             TextButton({ viewport.paper = Paper.entries[(viewport.paper.ordinal + 1) % Paper.entries.size] }) {
                 Text("Paper: ${viewport.paper.name}")

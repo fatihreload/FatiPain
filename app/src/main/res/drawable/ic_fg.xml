@@ -1,0 +1,9 @@
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp" android:height="108dp" android:viewportWidth="108" android:viewportHeight="108">
+    <!-- paint stroke -->
+    <path android:pathData="M27,74 C38,56 47,86 60,76 C68,70 73,70 81,74" android:strokeColor="#FF7A9C" android:strokeWidth="8" android:strokeLineCap="round" />
+    <!-- handle, ferrule, bristles -->
+    <path android:pathData="M76,27 L60,46" android:strokeColor="#FFFFFF" android:strokeWidth="9" android:strokeLineCap="round" />
+    <path android:pathData="M54,43 L64,51 L59,57 L49,49 Z" android:fillColor="#FFD166" />
+    <path android:pathData="M48,50 L58,58 C55,68 43,70 33,68 C41,64 38,54 48,50 Z" android:fillColor="#FF7A9C" />
+</vector>
