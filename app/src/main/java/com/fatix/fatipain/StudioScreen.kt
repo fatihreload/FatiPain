@@ -1,5 +1,11 @@
 package com.fatix.fatipain
 
+import androidx.activity.compose.BackHandler
+import androidx.compose.animation.*
+import androidx.compose.runtime.saveable.rememberSaveable
+import com.fatix.fatipain.ui.IconAction
+import com.fatix.fatipain.ui.StudioIcons
+
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.text.KeyboardOptions
@@ -16,34 +22,44 @@ import kotlin.math.roundToInt
 @Composable
 fun StudioScreen(studio: StudioViewModel) {
     val viewport = studio.viewport
-    var showLayers by remember { mutableStateOf(false) }
+    var showLayers by rememberSaveable { mutableStateOf(false) }
+    var ui by rememberSaveable { mutableStateOf(true) }
     var creating by remember { mutableStateOf(false) }
+    BackHandler(!ui) { ui = true }
     Box(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background)) {
         DrawingSurface(viewport, studio.engine, studio.frame, { studio.brush }, { studio.color.toInt() }, studio::toolAction, Modifier.fillMaxSize())
-        ToolBar(studio, Modifier.align(Alignment.TopCenter).safeDrawingPadding().padding(8.dp))
-        if (showLayers) LayerPanel(studio, Modifier.align(Alignment.TopEnd).safeDrawingPadding().padding(top = 80.dp, end = 8.dp))
         val full by remember { derivedStateOf { studio.frame.intValue; studio.engine.full } }
-        if (full) Text("Memory limit reached. Use a smaller canvas.", Modifier.align(Alignment.TopCenter).safeDrawingPadding(), MaterialTheme.colorScheme.error)
-        Column(
-            Modifier.align(Alignment.BottomCenter).windowInsetsPadding(WindowInsets.safeDrawing).padding(8.dp),
-            verticalArrangement = Arrangement.spacedBy(6.dp), horizontalAlignment = Alignment.CenterHorizontally
-        ) {
-        BrushPanel(studio)
-        GlassBar {
-            val engine = studio.engine
-            studio.revision
-            TextButton({ engine.undo(); studio.frame.intValue++ }, enabled = engine.canUndo) { Text("Undo") }
-            TextButton({ engine.redo(); studio.frame.intValue++ }, enabled = engine.canRedo) { Text("Redo") }
-            TextButton({ showLayers = !showLayers }) { Text("Layers") }
-            FileMenu(studio)
-            TextButton({ creating = true }) { Text("New") }
-            TextButton({ viewport.paper = Paper.entries[(viewport.paper.ordinal + 1) % Paper.entries.size] }) {
-                Text("Paper: ${viewport.paper.name}")
+        AnimatedVisibility(ui, Modifier.align(Alignment.TopCenter), slideInVertically { -it } + fadeIn(), slideOutVertically { -it } + fadeOut()) {
+            ToolBar(studio, Modifier.safeDrawingPadding().padding(8.dp))
+        }
+        AnimatedVisibility(ui && showLayers, Modifier.align(Alignment.TopEnd), fadeIn() + scaleIn(), fadeOut() + scaleOut()) {
+            LayerPanel(studio, Modifier.safeDrawingPadding().padding(top = 80.dp, end = 8.dp))
+        }
+        AnimatedVisibility(ui, Modifier.align(Alignment.BottomCenter), slideInVertically { it } + fadeIn(), slideOutVertically { it } + fadeOut()) {
+            Column(
+                Modifier.windowInsetsPadding(WindowInsets.safeDrawing).padding(8.dp).widthIn(max = 640.dp),
+                verticalArrangement = Arrangement.spacedBy(6.dp), horizontalAlignment = Alignment.CenterHorizontally
+            ) {
+                BrushPanel(studio)
+                GlassBar {
+                    val engine = studio.engine
+                    studio.revision
+                    IconAction(StudioIcons.Undo, "Undo", engine.canUndo) { engine.undo(); studio.frame.intValue++ }
+                    IconAction(StudioIcons.Redo, "Redo", engine.canRedo) { engine.redo(); studio.frame.intValue++ }
+                    IconAction(StudioIcons.Layers, "Layers") { showLayers = !showLayers }
+                    FileMenu(studio)
+                    IconAction(StudioIcons.New, "New") { creating = true }
+                    IconAction(StudioIcons.Fit, "${(viewport.scale * 100).roundToInt()}%") { viewport.fit() }
+                    TextButton({ viewport.paper = Paper.entries[(viewport.paper.ordinal + 1) % Paper.entries.size] }) { Text(viewport.paper.name) }
+                    IconAction(StudioIcons.Theme, "Theme") { studio.dark = !studio.dark }
+                    IconAction(StudioIcons.Eye, "Hide") { ui = false }
+                }
             }
-            TextButton(viewport::fit) { Text("Fit ${(viewport.scale * 100).roundToInt()}%") }
-            TextButton({ studio.dark = !studio.dark }) { Text(if (studio.dark) "Light" else "Dark") }
         }
+        if (!ui) GlassBar(Modifier.align(Alignment.BottomEnd).safeDrawingPadding().padding(8.dp)) {
+            IconAction(StudioIcons.Eye, "Show") { ui = true }
         }
+        if (full) Text("Memory limit reached. Use a smaller canvas.", Modifier.align(Alignment.Center), MaterialTheme.colorScheme.error)
     }
     // Blocks touches while a file is loading or being written.
     if (studio.busy) Box(Modifier.fillMaxSize().clickable {}, Alignment.Center) { CircularProgressIndicator() }

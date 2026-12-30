@@ -8,6 +8,8 @@ import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Modifier
+import com.fatix.fatipain.ui.IconAction
+import com.fatix.fatipain.ui.StudioIcons
 
 @Composable
 fun FileMenu(studio: StudioViewModel) {
@@ -20,7 +22,7 @@ fun FileMenu(studio: StudioViewModel) {
     val picture = rememberLauncherForActivityResult(GetContent()) { it?.let(studio::importImage) }
     val project = rememberLauncherForActivityResult(OpenDocument()) { it?.let(studio::openFile) }
 
-    TextButton({ title = studio.name; shown = true }) { Text("File") }
+    IconAction(StudioIcons.File, "File") { title = studio.name; shown = true }
     if (!shown) return
     fun close(action: () -> Unit) { shown = false; studio.message = null; action() }
     AlertDialog(

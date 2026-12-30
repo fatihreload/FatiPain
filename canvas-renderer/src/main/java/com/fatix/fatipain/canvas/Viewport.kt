@@ -44,6 +44,11 @@ class Viewport {
         return Offset(x / scale + document.width / 2f, y / scale + document.height / 2f)
     }
 
+    /** Straightens a canvas that was left only slightly tilted. */
+    fun snapRotation() {
+        if (abs((degrees + 540f) % 360f - 180f) < 4f) degrees = 0f
+    }
+
     /** Keeps the document point under the fingers fixed while zooming and rotating. */
     fun transform(centroid: Offset, pan: Offset, zoom: Float, rotation: Float) {
         val next = (scale * zoom).coerceIn(0.05f, 32f)

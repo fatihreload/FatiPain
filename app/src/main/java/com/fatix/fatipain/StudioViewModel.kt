@@ -17,7 +17,7 @@ class StudioViewModel(app: Application) : AndroidViewModel(app) {
     val viewport = Viewport()
     val engine = DrawingEngine()
     val frame = mutableIntStateOf(0)
-    var dark by mutableStateOf(true)
+    var dark by mutableStateOf(app.getSharedPreferences("studio", 0).getBoolean("dark", true))
     var color by mutableLongStateOf(0xFF1B1B1F)
     var type by mutableStateOf(BrushType.Pen)
     private val brushes = mutableStateMapOf<BrushType, Brush>()

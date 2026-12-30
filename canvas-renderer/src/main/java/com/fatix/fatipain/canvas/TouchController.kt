@@ -50,6 +50,7 @@ class TouchController(private val viewport: Viewport, private val engine: Drawin
                 } else if (drawing == -1 && e.pointerCount >= 2) navigate(e)
             }
             MotionEvent.ACTION_UP, MotionEvent.ACTION_POINTER_UP -> {
+                if (last != null && drawing == -1) viewport.snapRotation()
                 last = null
                 if (id == drawing) {
                     // 0x20 is MotionEvent.FLAG_CANCELED: the system judged this a palm.

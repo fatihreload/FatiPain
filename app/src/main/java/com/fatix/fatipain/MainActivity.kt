@@ -21,6 +21,7 @@ class MainActivity : ComponentActivity() {
     override fun onStop() {
         super.onStop()
         studio.save()
+        studio.prefs.edit().putBoolean("dark", studio.dark).apply()
     }
 
     override fun onCreate(savedInstanceState: Bundle?) {
