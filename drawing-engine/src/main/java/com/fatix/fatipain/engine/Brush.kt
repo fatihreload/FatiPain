@@ -14,7 +14,9 @@ data class Brush(
     val wet: Float = 0f,
     /** Height of the tip relative to its width; below 1 makes a calligraphy nib held at [nib] degrees. */
     val flat: Float = 1f,
-    val nib: Float = 0f
+    val nib: Float = 0f,
+    /** Random spread of each dab, in brush widths. */
+    val scatter: Float = 0f
 )
 
 fun defaultBrush(t: BrushType): Brush {

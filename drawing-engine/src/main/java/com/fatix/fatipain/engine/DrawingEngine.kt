@@ -147,7 +147,9 @@ class DrawingEngine {
         x += dx; y += dy; pressure = p
     }
 
-    private fun stamp(b: Brush, cx: Float, cy: Float, p: Float, angle: Float) {
+    private fun stamp(b: Brush, atX: Float, atY: Float, p: Float, angle: Float) {
+        val cx = atX + (Random.nextFloat() - 0.5f) * b.scatter * b.size
+        val cy = atY + (Random.nextFloat() - 0.5f) * b.scatter * b.size
         if (b.type.retouch && b.type != BrushType.Eraser) { retouchDab(b, cx, cy); return }
         if (b.wet > 0f && b.type != BrushType.Eraser) pickUp(b, cx, cy)
         stampOne(b, cx, cy, p, angle)
