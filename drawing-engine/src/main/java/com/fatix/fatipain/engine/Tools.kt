@@ -88,7 +88,9 @@ private fun DrawingEngine.region(x: Int, y: Int, tolerance: Int, connected: Bool
 }
 
 /** Flood fill bounded by the active layer's own pixels. */
-fun DrawingEngine.fill(x: Int, y: Int, color: Int, tolerance: Int = 40): Map<Point, Bitmap>? {
+fun DrawingEngine.fill(x: Int, y: Int, color: Int, tolerance: Int = 40,
+    inked: (Int, Int) -> Boolean = { _, _ -> true }
+): Map<Point, Bitmap>? {
     if (!editable() || !smallEnough()) return null
     val w = width
     val h = height
@@ -104,7 +106,7 @@ fun DrawingEngine.fill(x: Int, y: Int, color: Int, tolerance: Int = 40): Map<Poi
             val px = i * TILE + n % SIDE - 1
             val py = j * TILE + n / SIDE - 1
             val hit = on(px, py) || on(px - 1, py) || on(px + 1, py) || on(px, py - 1) || on(px, py + 1)
-            buffer[n] = if (hit) color else 0
+            buffer[n] = if (hit && inked(px, py)) color else 0
             any = any || hit
         }
         if (any) composite(map, Point(i, j), Bitmap.createBitmap(buffer, SIDE, SIDE, Bitmap.Config.ARGB_8888))

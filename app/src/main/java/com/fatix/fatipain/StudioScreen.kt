@@ -48,6 +48,7 @@ fun StudioScreen(studio: StudioViewModel) {
                 IconAction(StudioIcons.Eye, "Hide") { ui = false; panel = "" }
             }
         }
+        if (ui && studio.navigator) Navigator(studio, Modifier.align(Alignment.CenterStart).padding(8.dp))
         if (ui && panel == "layers") LayerPanel(studio, Modifier.align(Alignment.CenterEnd).padding(8.dp))
         if (ui && panel == "tools") ToolMenu(studio, Modifier.align(Alignment.CenterEnd).padding(8.dp), { creating = true }) { panel = "" }
         Column(

@@ -6,7 +6,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import kotlin.math.*
 
-enum class Guide(val label: String) { Off("Off"), Ruler("Ruler"), OnePoint("1-point"), TwoPoint("2-point"), ThreePoint("3-point"), Isometric("Isometric"), Ellipse("Ellipse") }
+enum class Guide(val label: String) { Off("Off"), Ruler("Ruler"), OnePoint("1-point"), TwoPoint("2-point"), ThreePoint("3-point"), Isometric("Isometric"), Ellipse("Ellipse"), Hatch("Hatch") }
 
 private fun Offset.unit() = getDistance().let { if (it == 0f) Offset(1f, 0f) else this / it }
 private fun dot(a: Offset, b: Offset) = a.x * b.x + a.y * b.y
@@ -30,7 +30,7 @@ class Guides {
             Guide.Off, Guide.Isometric -> emptyList()
             Guide.ThreePoint -> listOf(Offset(w * 0.05f, h * 0.35f), Offset(w * 0.95f, h * 0.35f), Offset(w / 2, h * 0.95f))
             Guide.Ellipse -> listOf(Offset(w / 2, h / 2), Offset(w * 0.8f, h * 0.7f))
-            Guide.Ruler -> listOf(Offset(w * 0.2f, h / 2), Offset(w * 0.8f, h / 2))
+            Guide.Ruler, Guide.Hatch -> listOf(Offset(w * 0.2f, h / 2), Offset(w * 0.8f, h / 2))
             Guide.OnePoint -> listOf(Offset(w / 2, h / 2))
             Guide.TwoPoint -> listOf(Offset(w * 0.05f, h * 0.45f), Offset(w * 0.95f, h * 0.45f))
         }
@@ -60,6 +60,10 @@ class Guides {
             val ry = maxOf(1f, abs(points[1].y - c.y))
             val a = atan2((p.y - c.y) / ry, (p.x - c.x) / rx)
             return c + Offset(cos(a) * rx, sin(a) * ry)
+        }
+        if (mode == Guide.Hatch) {
+            val along = (points[1] - points[0]).unit()
+            return start + along * dot(p - start, along)
         }
         val delta = p - start
         val locked = direction ?: run {
@@ -93,7 +97,15 @@ internal fun DrawScope.drawGuides(guides: Guides, extent: Float, line: Float) {
     if (points.isEmpty()) return
     val strong = Color(0xFFFF7A9C)
     val faint = Color(0x55FF7A9C)
-    if (guides.mode == Guide.Ellipse) {
+    if (guides.mode == Guide.Hatch) {
+        val along = (points[1] - points[0]).unit()
+        val across = Offset(-along.y, along.x) * (extent / 16)
+        for (k in -20..20) {
+            val at = points[0] + across * k.toFloat()
+            drawLine(faint, at - along * (extent * 2), at + along * (extent * 2), line / 2)
+        }
+        drawLine(strong, points[0], points[1], line)
+    } else if (guides.mode == Guide.Ellipse) {
         val half = Offset(abs(points[1].x - points[0].x), abs(points[1].y - points[0].y))
         drawOval(strong, points[0] - half, androidx.compose.ui.geometry.Size(half.x * 2, half.y * 2),
             style = androidx.compose.ui.graphics.drawscope.Stroke(line))

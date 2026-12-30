@@ -12,7 +12,7 @@ import com.fatix.fatipain.canvas.Preview
 import com.fatix.fatipain.canvas.Viewport
 import com.fatix.fatipain.engine.*
 
-enum class Tool { Brush, Eyedropper, Fill, Gradient, Select, Lasso, Text, Crop, Line, Box, Circle, Wand, SameColor, Polygon }
+enum class Tool { Brush, Eyedropper, Fill, Gradient, Select, Lasso, Text, Crop, Line, Box, Circle, Wand, SameColor, Polygon, Arc, Pattern }
 
 class StudioViewModel(app: Application) : AndroidViewModel(app) {
     val viewport = Viewport()
@@ -37,7 +37,7 @@ class StudioViewModel(app: Application) : AndroidViewModel(app) {
         viewport.preview = when (tool) {
             Tool.Select, Tool.Crop, Tool.Box -> Preview.Box
             Tool.Circle -> Preview.Oval
-            Tool.Line, Tool.Gradient -> Preview.Line
+            Tool.Line, Tool.Arc, Tool.Gradient -> Preview.Line
             else -> Preview.Path
         }
         return when (tool) {
@@ -49,6 +49,19 @@ class StudioViewModel(app: Application) : AndroidViewModel(app) {
                     points.clear()
                 } else points.add(e)
                 Unit
+            }
+            Tool.Arc -> { a, b ->
+                // The bulge side follows the drag direction.
+                val control = (a + b) / 2f + Offset(a.y - b.y, b.x - a.x) * 0.5f
+                shape((0..60).map {
+                    val t = it / 60f
+                    a * ((1 - t) * (1 - t)) + control * (2 * t * (1 - t)) + b * (t * t)
+                })
+            }
+            Tool.Pattern -> { _, e ->
+                val kind = pattern
+                val size = patternSize
+                paintInBackground { engine.fill(e.x.toInt(), e.y.toInt(), color.toInt()) { x, y -> kind.inked(x, y, size) } }
             }
             Tool.Wand -> { _, e -> select(e, true) }
             Tool.SameColor -> { _, e -> select(e, false) }
@@ -134,6 +147,10 @@ class StudioViewModel(app: Application) : AndroidViewModel(app) {
             else engine.change { it.copy(tiles = result) }
         }
     }
+
+    var pattern by mutableStateOf(com.fatix.fatipain.engine.Pattern.Dots)
+    var patternSize by mutableIntStateOf(24)
+    var navigator by mutableStateOf(false)
 
     private fun lift(points: List<Offset>) {
         val ok = engine.lift(points.map { android.graphics.PointF(it.x, it.y) })

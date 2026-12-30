@@ -46,6 +46,15 @@ class Viewport {
         offset = Offset.Zero
     }
 
+    /** Moves the view so that this document point is in the middle of the screen. */
+    fun centerOn(p: Offset) {
+        if (locked) return
+        val x = (p.x - document.width / 2f) * scale * (if (mirrored) -1 else 1)
+        val y = (p.y - document.height / 2f) * scale
+        val r = Math.toRadians(degrees.toDouble())
+        offset = -Offset(x * cos(r).toFloat() - y * sin(r).toFloat(), x * sin(r).toFloat() + y * cos(r).toFloat())
+    }
+
     fun toDocument(p: Offset): Offset {
         val v = p - Offset(view.width / 2f, view.height / 2f) - offset
         val r = Math.toRadians(-degrees.toDouble())

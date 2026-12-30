@@ -53,10 +53,12 @@ fun ToolMenu(studio: StudioViewModel, modifier: Modifier, newCanvas: () -> Unit,
             tool("Isi", Tool.Fill, "M11 3L20 12L11 21L2 12ZM21 16L23 20A2 2 0 1 1 19 20Z"),
             tool("Gradien", Tool.Gradient, "M3 3H21V5H3ZM3 8H21V11H3ZM3 14H21V21H3Z"),
             tool("Teks", Tool.Text, "M4 4H20V8H14V20H10V8H4Z"),
+            Item("Pola", "M3 3H9V9H3ZM15 3H21V9H15ZM9 9H15V15H9ZM3 15H9V21H3ZM15 15H21V21H15Z", studio.tool == Tool.Pattern) { close(); studio.dialog = "pattern" },
             tool("Pipet", Tool.Eyedropper, "M15 2L22 9L19 12L17 10L8 20L3 21L4 16L14 7L12 5Z")),
         "Bentuk" to listOf(
             tool("Garis", Tool.Line, "M3 19L19 3L21 5L5 21Z"),
             tool("Persegi", Tool.Box, "M3 3H21V21H3ZM6 6V18H18V6Z"),
+            tool("Busur", Tool.Arc, "M3 20C3 0 21 0 21 20H18C18 5 6 5 6 20Z"),
             tool("Lingkaran", Tool.Circle, "M12 2A10 10 0 1 0 12.1 2ZM12 5A7 7 0 1 0 12.1 5Z")),
         "Simetri" to listOf(
             mirror("Vertikal", Symmetry.Vertical, "M11 2H13V22H11ZM9 7V17L2 12ZM15 7L22 12L15 17Z"),
@@ -68,10 +70,12 @@ fun ToolMenu(studio: StudioViewModel, modifier: Modifier, newCanvas: () -> Unit,
             guide("1 Titik", Guide.OnePoint, "M12 3L22 21H2ZM12 10L8 18H16Z"),
             guide("2 Titik", Guide.TwoPoint, "M2 12L12 3L22 12L12 21ZM6 12L12 17L18 12L12 7Z"),
             guide("3 Titik", Guide.ThreePoint, "M12 2L22 8V18L12 22L2 18V8ZM12 7L7 10V15L12 18L17 15V10Z"),
+            guide("Arsiran", Guide.Hatch, "M3 17L17 3L19 5L5 19ZM3 9L9 3L11 5L5 11ZM13 19L19 13L21 15L15 21Z"),
             guide("Isometrik", Guide.Isometric, "M12 2L21 7V17L12 22L3 17V7ZM12 5L6 8L12 11L18 8Z"),
             guide("Elips", Guide.Ellipse, "M12 6C26 6 26 18 12 18C-2 18 -2 6 12 6ZM12 9C3 9 3 15 12 15C21 15 21 9 12 9Z"),
             Item("Kisi", "M7 2H9V7H15V2H17V7H22V9H17V15H22V17H17V22H15V17H9V22H7V17H2V15H7V9H2V7H7ZM9 9V15H15V9Z", view.grid) { view.grid = !view.grid }),
         "Kamera" to listOf(
+            Item("Navigator", "M12 2A10 10 0 1 0 12.1 2ZM16 8L13 13L8 16L11 11Z", studio.navigator) { studio.navigator = !studio.navigator; close() },
             Item("Pas", "M3 3H10V6H6V10H3ZM14 14H21V21H14V18H18Z") { view.fit() },
             Item("Balik", "M11 2H13V22H11ZM9 6V18L2 12ZM15 6L22 12L15 18Z", view.mirrored) { view.mirrored = !view.mirrored },
             Item("Kunci", "M6 10V7A6 6 0 0 1 18 7V10H20V22H4V10ZM9 10H15V7A3 3 0 0 0 9 7Z", view.locked) { view.locked = !view.locked })
@@ -105,6 +109,7 @@ fun ToolMenu(studio: StudioViewModel, modifier: Modifier, newCanvas: () -> Unit,
                 })
             }),
         "Kanvas" to listOf(
+            Item("Panel", "M3 3H21V21H3ZM5 5V11H11V5ZM13 5V11H19V5ZM5 13V19H19V13Z") { close(); studio.dialog = "panel" },
             Item("Ukuran", "M3 3H11V5H7L12 10L10 12L5 7V11H3ZM21 21H13V19H17L12 14L14 12L19 17V13H21Z") { close(); studio.dialog = "size" },
             tool("Potong", Tool.Crop, "M6 2H8V16H22V18H18V22H16V18H6V8H2V6H6ZM10 6H18V14H16V8H10Z"),
             Item("Baru", "M10 3H14V10H21V14H14V21H10V14H3V10H10Z") { close(); newCanvas() },
