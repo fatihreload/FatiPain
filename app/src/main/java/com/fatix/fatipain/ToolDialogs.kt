@@ -20,41 +20,41 @@ fun ToolDialogs(studio: StudioViewModel) {
         var italic by remember { mutableStateOf(false) }
         AlertDialog(
             onDismissRequest = { studio.textAt = null },
-            title = { Text("Add text") },
+            title = { Text("Tambah teks") },
             text = {
                 Column {
-                    OutlinedTextField(text, { text = it.take(500) }, label = { Text("Text") }, maxLines = 5)
-                    Text("Size ${size.roundToInt()} px")
+                    OutlinedTextField(text, { text = it.take(500) }, label = { Text("Teks") }, maxLines = 5)
+                    Text("Ukuran ${size.roundToInt()} px")
                     Slider(size, { size = it }, valueRange = 12f..400f)
                     Row(Modifier.horizontalScroll(rememberScrollState())) {
                         listOf("Sans" to "sans-serif", "Serif" to "serif", "Mono" to "monospace").forEach { (name, id) ->
                             FilterChip(family == id, { family = id }, { Text(name) })
                         }
-                        FilterChip(bold, { bold = !bold }, { Text("Bold") })
-                        FilterChip(italic, { italic = !italic }, { Text("Italic") })
+                        FilterChip(bold, { bold = !bold }, { Text("Tebal") })
+                        FilterChip(italic, { italic = !italic }, { Text("Miring") })
                     }
                 }
             },
             confirmButton = {
                 TextButton({
                     val ok = studio.engine.placeText(text, at.x, at.y, studio.color.toInt(), size, family, bold, italic)
-                    studio.message = if (ok) null else "Text is too large, or the active layer is hidden"
+                    studio.message = if (ok) null else "Teks terlalu besar, atau layer tersembunyi"
                     studio.textAt = null
                     studio.frame.intValue++
-                }, enabled = text.isNotBlank()) { Text("Place") }
+                }, enabled = text.isNotBlank()) { Text("Tempatkan") }
             },
-            dismissButton = { TextButton({ studio.textAt = null }) { Text("Cancel") } }
+            dismissButton = { TextButton({ studio.textAt = null }) { Text("Batal") } }
         )
     }
     studio.cropArea?.let { area ->
         AlertDialog(
             onDismissRequest = { studio.cropArea = null },
-            title = { Text("Crop canvas?") },
-            text = { Text("All layers will be cut to ${area.width()} × ${area.height()} px.") },
+            title = { Text("Potong kanvas?") },
+            text = { Text("Semua layer dipotong menjadi ${area.width()} × ${area.height()} px.") },
             confirmButton = {
-                TextButton({ studio.engine.crop(area); studio.cropArea = null; studio.tool = Tool.Brush; studio.sync() }) { Text("Crop") }
+                TextButton({ studio.engine.crop(area); studio.cropArea = null; studio.tool = Tool.Brush; studio.sync() }) { Text("Potong") }
             },
-            dismissButton = { TextButton({ studio.cropArea = null }) { Text("Cancel") } }
+            dismissButton = { TextButton({ studio.cropArea = null }) { Text("Batal") } }
         )
     }
 }

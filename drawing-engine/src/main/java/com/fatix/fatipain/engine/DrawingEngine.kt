@@ -12,6 +12,8 @@ class DrawingEngine {
     var width = 2048; private set
     var height = 2048; private set
     var mirrorX = false
+    /** Uncommitted look for the layer whose pixels are [Pair.first]. */
+    var preview: Pair<Map<Point, Bitmap>, Map<Point, Bitmap>>? = null
     var radial = false
     var floating: Floating? = null
     var mirrorY = false

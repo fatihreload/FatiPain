@@ -42,13 +42,13 @@ internal fun ColorDialog(studio: StudioViewModel, close: () -> Unit) {
                     val r = saturation * size.width / 2
                     drawCircle(Color.Black, 8.dp.toPx(), center + Offset(cos(a).toFloat() * r, sin(a).toFloat() * r), style = androidx.compose.ui.graphics.drawscope.Stroke(2.dp.toPx()))
                 }
-                Text("Brightness")
+                Text("Kecerahan")
                 Slider(value, { value = it })
                 Box(Modifier.size(64.dp, 32.dp).background(Color(argb)))
                 Text("#%06X".format(argb and 0xFFFFFF))
             }
         },
-        confirmButton = { TextButton({ studio.color = argb.toLong() and 0xFFFFFFFFL; close() }) { Text("Use") } },
-        dismissButton = { TextButton(close) { Text("Cancel") } }
+        confirmButton = { TextButton({ studio.color = argb.toLong() and 0xFFFFFFFFL; close() }) { Text("Pakai") } },
+        dismissButton = { TextButton(close) { Text("Batal") } }
     )
 }

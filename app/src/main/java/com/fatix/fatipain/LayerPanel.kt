@@ -44,28 +44,28 @@ fun LayerPanel(studio: StudioViewModel, modifier: Modifier) {
                 }
             }
             Buttons {
-                TextButton({ act { addLayer() } }) { Text("Add") }
-                TextButton({ act { duplicateLayer() } }) { Text("Duplicate") }
-                TextButton({ act { deleteLayer() } }, enabled = engine.layers.size > 1 && !layer.locked) { Text("Delete") }
+                TextButton({ act { addLayer() } }) { Text("Tambah") }
+                TextButton({ act { duplicateLayer() } }) { Text("Duplikat") }
+                TextButton({ act { deleteLayer() } }, enabled = engine.layers.size > 1 && !layer.locked) { Text("Hapus") }
             }
             Buttons {
-                TextButton({ act { moveLayer(1) } }, enabled = engine.active < engine.layers.lastIndex || layer.group != null) { Text("Up") }
-                TextButton({ act { moveLayer(-1) } }, enabled = engine.active > 0 || layer.group != null) { Text("Down") }
-                TextButton({ act { mergeDown() } }, enabled = engine.canMerge) { Text("Merge") }
-                TextButton({ renaming = layer.name }) { Text("Rename") }
+                TextButton({ act { moveLayer(1) } }, enabled = engine.active < engine.layers.lastIndex || layer.group != null) { Text("Naik") }
+                TextButton({ act { moveLayer(-1) } }, enabled = engine.active > 0 || layer.group != null) { Text("Turun") }
+                TextButton({ act { mergeDown() } }, enabled = engine.canMerge) { Text("Gabung") }
+                TextButton({ renaming = layer.name }) { Text("Ganti nama") }
             }
             GroupControls(studio)
             Buttons {
-                FilterChip(layer.locked, { act { change { it.copy(locked = !it.locked) } } }, { Text("Lock") })
-                FilterChip(layer.alphaLock, { act { change { it.copy(alphaLock = !it.alphaLock) } } }, { Text("Alpha") })
-                FilterChip(layer.clip, { act { change { it.copy(clip = !it.clip) } } }, { Text("Clip") }, enabled = engine.active > 0)
+                FilterChip(layer.locked, { act { change { it.copy(locked = !it.locked) } } }, { Text("Kunci") })
+                FilterChip(layer.alphaLock, { act { change { it.copy(alphaLock = !it.alphaLock) } } }, { Text("Kunci alpha") })
+                FilterChip(layer.clip, { act { change { it.copy(clip = !it.clip) } } }, { Text("Klip") }, enabled = engine.active > 0)
             }
             var opacity by remember(layer.id, layer.opacity) { mutableFloatStateOf(layer.opacity) }
-            Text("Opacity ${(opacity * 100).roundToInt()}%")
+            Text("Opasitas ${(opacity * 100).roundToInt()}%")
             // Applied on release: one drag is one undo step.
             Slider(opacity, { opacity = it }, onValueChangeFinished = { act { change { it.copy(opacity = opacity) } } })
             Box {
-                TextButton({ menu = true }) { Text("Blend: ${layer.blend.name}") }
+                TextButton({ menu = true }) { Text("Mode: ${layer.blend.name}") }
                 DropdownMenu(menu, { menu = false }) {
                     Blend.entries.forEach { b ->
                         DropdownMenuItem({ Text(b.name) }, { menu = false; act { change { it.copy(blend = b) } } })
@@ -77,9 +77,9 @@ fun LayerPanel(studio: StudioViewModel, modifier: Modifier) {
     renaming?.let { name ->
         AlertDialog(
             onDismissRequest = { renaming = null },
-            text = { OutlinedTextField(name, { renaming = it.take(30) }, label = { Text("Layer name") }, singleLine = true) },
-            confirmButton = { TextButton({ act { change { it.copy(name = name) } }; renaming = null }, enabled = name.isNotBlank()) { Text("Rename") } },
-            dismissButton = { TextButton({ renaming = null }) { Text("Cancel") } }
+            text = { OutlinedTextField(name, { renaming = it.take(30) }, label = { Text("Nama layer") }, singleLine = true) },
+            confirmButton = { TextButton({ act { change { it.copy(name = name) } }; renaming = null }, enabled = name.isNotBlank()) { Text("Ganti nama") } },
+            dismissButton = { TextButton({ renaming = null }) { Text("Batal") } }
         )
     }
 }

@@ -22,7 +22,7 @@ fun FileMenu(studio: StudioViewModel) {
     val picture = rememberLauncherForActivityResult(GetContent()) { it?.let(studio::importImage) }
     val project = rememberLauncherForActivityResult(OpenDocument()) { it?.let(studio::openFile) }
 
-    IconAction(StudioIcons.File, "File") { title = studio.name; shown = true }
+    IconAction(StudioIcons.File, "Berkas") { title = studio.name; shown = true }
     if (!shown) return
     fun close(action: () -> Unit) { shown = false; studio.message = null; action() }
     AlertDialog(
@@ -30,34 +30,34 @@ fun FileMenu(studio: StudioViewModel) {
         title = { Text(studio.name) },
         text = {
             Column(Modifier.verticalScroll(rememberScrollState())) {
-                OutlinedTextField(title, { title = it }, label = { Text("Project name") }, singleLine = true)
+                OutlinedTextField(title, { title = it }, label = { Text("Nama proyek") }, singleLine = true)
                 Line {
-                    TextButton({ close { studio.save(true) } }) { Text("Save") }
-                    TextButton({ close { studio.rename(title) } }) { Text("Rename") }
-                    TextButton({ close { studio.duplicate() } }) { Text("Duplicate") }
+                    TextButton({ close { studio.save(true) } }) { Text("Simpan") }
+                    TextButton({ close { studio.rename(title) } }) { Text("Ganti nama") }
+                    TextButton({ close { studio.duplicate() } }) { Text("Duplikat") }
                 }
                 Line {
-                    TextButton({ close { picture.launch("image/*") } }) { Text("Import image") }
-                    TextButton({ close { project.launch(arrayOf("*/*")) } }) { Text("Open file") }
-                    TextButton({ close { backup.launch("${studio.name}.fatipain") } }) { Text("Backup") }
+                    TextButton({ close { picture.launch("image/*") } }) { Text("Impor gambar") }
+                    TextButton({ close { project.launch(arrayOf("*/*")) } }) { Text("Buka berkas") }
+                    TextButton({ close { backup.launch("${studio.name}.fatipain") } }) { Text("Cadangkan") }
                 }
                 Line {
                     listOf("png" to "png", "jpeg" to "jpg", "webp" to "webp", "psd" to "psd").forEach { (kind, ext) ->
-                        TextButton({ close { type = kind; export.launch("${studio.name}.$ext") } }) { Text("Export ${ext.uppercase()}") }
+                        TextButton({ close { type = kind; export.launch("${studio.name}.$ext") } }) { Text("Ekspor ${ext.uppercase()}") }
                     }
                 }
-                Text("Projects")
+                Text("Proyek")
                 studio.projects().filter { it != studio.name }.forEach { p ->
                     Line {
                         TextButton({ close { studio.switchTo(p) } }) { Text(p) }
                         TextButton({ if (doomed == p) close { studio.delete(p) } else doomed = p }) {
-                            Text(if (doomed == p) "Confirm delete" else "Delete")
+                            Text(if (doomed == p) "Yakin hapus" else "Hapus")
                         }
                     }
                 }
             }
         },
-        confirmButton = { TextButton({ shown = false }) { Text("Close") } }
+        confirmButton = { TextButton({ shown = false }) { Text("Tutup") } }
     )
 }
 

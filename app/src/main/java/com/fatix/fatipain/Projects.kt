@@ -73,8 +73,8 @@ fun StudioViewModel.job(block: Boolean = true, work: suspend () -> Unit) = viewM
         if (block) busy = true
         try { work() }
         catch (e: CancellationException) { throw e }
-        catch (e: Exception) { message = "File error: ${e.message}" }
-        catch (e: OutOfMemoryError) { message = "Not enough memory" }
+        catch (e: Exception) { message = "Galat berkas: ${e.message}" }
+        catch (e: OutOfMemoryError) { message = "Memori tidak cukup" }
         finally { if (block) busy = false; frame.intValue++ }
     }
 }
@@ -128,7 +128,7 @@ private fun StudioViewModel.input(uri: Uri) = getApplication<android.app.Applica
 fun StudioViewModel.backup(uri: Uri) = job {
     val s = snapshot()
     withContext(Dispatchers.IO) { write(s, output(uri)) }
-    message = "Backup written"
+    message = "Cadangan tersimpan"
 }
 
 fun StudioViewModel.openFile(uri: Uri) = job {
@@ -157,7 +157,7 @@ fun StudioViewModel.export(uri: Uri, type: String) = job {
         }
         output(uri).use { check(image.compress(format, if (type == "jpeg") 95 else 100, it)) { "Export failed" } }
     }
-    message = "Exported"
+    message = "Berhasil diekspor"
 }
 
 /** Places a picture, scaled to fit, on a new layer. */

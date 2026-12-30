@@ -79,7 +79,7 @@ class StudioViewModel(app: Application) : AndroidViewModel(app) {
             Tool.Crop -> { a, b ->
                 val area = android.graphics.Rect(minOf(a.x, b.x).toInt(), minOf(a.y, b.y).toInt(), maxOf(a.x, b.x).toInt(), maxOf(a.y, b.y).toInt())
                 if (area.intersect(0, 0, engine.width, engine.height) && area.width() >= 16 && area.height() >= 16) cropArea = area
-                else message = "Drag an area of at least 16 px"
+                else message = "Seret area minimal 16 px"
                 Unit
             }
             Tool.Lasso -> { _, _ -> lift(viewport.trace.toList()) }
@@ -100,7 +100,7 @@ class StudioViewModel(app: Application) : AndroidViewModel(app) {
         job {
             val old = engine.layers[engine.active].tiles
             val result = withContext(Dispatchers.Default) { work() }
-            if (result == null) message = "Blocked: layer locked or hidden, or canvas over 16 MP"
+            if (result == null) message = "Gagal: layer terkunci/tersembunyi, atau kanvas di atas 16 MP"
             else if (result !== old) engine.change { it.copy(tiles = result) }
         }
     }
@@ -135,7 +135,7 @@ class StudioViewModel(app: Application) : AndroidViewModel(app) {
     fun adjust(matrix: android.graphics.ColorMatrix) {
         job {
             val result = withContext(Dispatchers.Default) { engine.filtered(matrix) }
-            if (result == null) message = "Layer is locked or hidden"
+            if (result == null) message = "Layer terkunci atau tersembunyi"
             else engine.change { it.copy(tiles = result) }
         }
     }
@@ -143,7 +143,7 @@ class StudioViewModel(app: Application) : AndroidViewModel(app) {
     fun curve(lut: IntArray) {
         job {
             val result = withContext(Dispatchers.Default) { engine.curved(lut) }
-            if (result == null) message = "Layer is locked or hidden"
+            if (result == null) message = "Layer terkunci atau tersembunyi"
             else engine.change { it.copy(tiles = result) }
         }
     }
@@ -154,7 +154,7 @@ class StudioViewModel(app: Application) : AndroidViewModel(app) {
 
     private fun lift(points: List<Offset>) {
         val ok = engine.lift(points.map { android.graphics.PointF(it.x, it.y) })
-        message = if (ok) null else "Nothing selected, or layer is locked, hidden or alpha locked"
+        message = if (ok) null else "Tidak ada yang terpilih, atau layer terkunci/tersembunyi"
     }
 
     var brush: Brush

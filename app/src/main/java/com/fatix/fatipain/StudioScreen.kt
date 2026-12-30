@@ -43,9 +43,9 @@ fun StudioScreen(studio: StudioViewModel) {
             GlassBar(Modifier.align(Alignment.TopEnd).safeDrawingPadding().padding(8.dp)) {
                 val engine = studio.engine
                 studio.revision
-                IconAction(StudioIcons.Undo, "Undo", engine.canUndo) { engine.undo(); studio.sync() }
-                IconAction(StudioIcons.Redo, "Redo", engine.canRedo) { engine.redo(); studio.sync() }
-                IconAction(StudioIcons.Eye, "Hide") { ui = false; panel = "" }
+                IconAction(StudioIcons.Undo, "Urung", engine.canUndo) { engine.undo(); studio.sync() }
+                IconAction(StudioIcons.Redo, "Ulang", engine.canRedo) { engine.redo(); studio.sync() }
+                IconAction(StudioIcons.Eye, "Sembunyi") { ui = false; panel = "" }
             }
         }
         if (ui && studio.navigator) Navigator(studio, Modifier.align(Alignment.CenterStart).padding(8.dp))
@@ -56,9 +56,10 @@ fun StudioScreen(studio: StudioViewModel) {
             verticalArrangement = Arrangement.spacedBy(6.dp), horizontalAlignment = Alignment.CenterHorizontally
         ) {
             studio.message?.let { Text(it, color = MaterialTheme.colorScheme.error) }
-            if (selecting) SelectionPanel(studio) else if (ui && panel == "brush") BrushPanel(studio)
-            if (ui) GlassBar {
-                IconAction(StudioIcons.Brush, studio.type.name) { studio.tool = Tool.Brush; toggle("brush") }
+            val adjusting = studio.dialog == "adjust" || studio.dialog == "curve"
+            if (adjusting) AdjustPanel(studio) else if (selecting) SelectionPanel(studio) else if (ui && panel == "brush") BrushPanel(studio)
+            if (adjusting) Unit else if (ui) GlassBar {
+                IconAction(StudioIcons.Brush, studio.type.label) { studio.tool = Tool.Brush; toggle("brush") }
                 IconAction(StudioIcons.Eraser, if (studio.type == BrushType.Eraser) "Aktif" else "Hapus") {
                     studio.tool = Tool.Brush
                     studio.type = if (studio.type == BrushType.Eraser) BrushType.Pen else BrushType.Eraser
@@ -67,9 +68,9 @@ fun StudioScreen(studio: StudioViewModel) {
                     .border(2.dp, MaterialTheme.colorScheme.onSurface, CircleShape).clickable { picking = true })
                 IconAction(StudioIcons.Layers, "Layer") { toggle("layers") }
                 IconAction(StudioIcons.Fit, "Alat") { toggle("tools") }
-            } else GlassBar { IconAction(StudioIcons.Eye, "Show") { ui = true } }
+            } else GlassBar { IconAction(StudioIcons.Eye, "Tampil") { ui = true } }
         }
-        if (full) Text("Memory limit reached. Use a smaller canvas.", Modifier.align(Alignment.Center), MaterialTheme.colorScheme.error)
+        if (full) Text("Memori penuh. Pakai kanvas lebih kecil.", Modifier.align(Alignment.Center), MaterialTheme.colorScheme.error)
     }
     // Blocks touches while a file is loading or being written.
     if (studio.busy) Box(Modifier.fillMaxSize().clickable {}, Alignment.Center) { CircularProgressIndicator() }
@@ -88,7 +89,7 @@ private fun NewCanvasDialog(studio: StudioViewModel, close: () -> Unit) {
     val numbers = KeyboardOptions(keyboardType = KeyboardType.Number)
     AlertDialog(
         onDismissRequest = close,
-        title = { Text("New canvas") },
+        title = { Text("Kanvas baru") },
         text = {
             Column {
                 Row {
@@ -96,13 +97,13 @@ private fun NewCanvasDialog(studio: StudioViewModel, close: () -> Unit) {
                         TextButton({ width = "${s.first}"; height = "${s.second}" }) { Text(name) }
                     }
                 }
-                OutlinedTextField(width, { width = it }, label = { Text("Width, 16–8192 px") }, keyboardOptions = numbers, isError = w == null)
-                OutlinedTextField(height, { height = it }, label = { Text("Height, 16–8192 px") }, keyboardOptions = numbers, isError = h == null)
+                OutlinedTextField(width, { width = it }, label = { Text("Lebar, 16–8192 px") }, keyboardOptions = numbers, isError = w == null)
+                OutlinedTextField(height, { height = it }, label = { Text("Tinggi, 16–8192 px") }, keyboardOptions = numbers, isError = h == null)
             }
         },
         confirmButton = {
-            TextButton({ studio.newProject(w!!, h!!); close() }, enabled = w != null && h != null) { Text("Create") }
+            TextButton({ studio.newProject(w!!, h!!); close() }, enabled = w != null && h != null) { Text("Buat") }
         },
-        dismissButton = { TextButton(close) { Text("Cancel") } }
+        dismissButton = { TextButton(close) { Text("Batal") } }
     )
 }
