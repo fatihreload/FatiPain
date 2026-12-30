@@ -19,6 +19,11 @@ class Guides {
     private var start = Offset.Zero
     private var direction: Offset? = null
 
+    fun set(target: Guide, w: Float, h: Float) {
+        mode = Guide.entries[(target.ordinal + Guide.entries.size - 1) % Guide.entries.size]
+        next(w, h)
+    }
+
     fun next(w: Float, h: Float) {
         mode = Guide.entries[(mode.ordinal + 1) % Guide.entries.size]
         points = when (mode) {

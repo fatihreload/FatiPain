@@ -5,14 +5,16 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.unit.IntSize
 import kotlin.math.*
 
+enum class Preview { Path, Line, Box, Oval }
 enum class Paper(val argb: Int) { White(-1), Cream(0xFFF3E9D2.toInt()), Black(0xFF000000.toInt()), Transparent(0) }
-enum class Symmetry { Off, Vertical, Horizontal, Quad }
+enum class Symmetry { Off, Vertical, Horizontal, Quad, Radial }
 
 class Viewport {
     var document by mutableStateOf(IntSize(2048, 2048)); private set
     /** Document points of the current tool gesture, for the on-screen outline. */
     val trace = mutableStateListOf<Offset>()
-    var rectangle = false
+    var preview = Preview.Path
+    var locked by mutableStateOf(false)
     val guides = Guides()
     var grid by mutableStateOf(false)
     var symmetry by mutableStateOf(Symmetry.Off)
@@ -56,6 +58,7 @@ class Viewport {
 
     /** Keeps the document point under the fingers fixed while zooming and rotating. */
     fun transform(centroid: Offset, pan: Offset, zoom: Float, rotation: Float) {
+        if (locked) return
         val next = (scale * zoom).coerceIn(0.05f, 32f)
         val z = next / scale
         val c = centroid - Offset(view.width / 2f, view.height / 2f)

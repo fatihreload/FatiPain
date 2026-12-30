@@ -8,10 +8,11 @@ import androidx.lifecycle.viewModelScope
 import kotlinx.coroutines.*
 import kotlinx.coroutines.sync.Mutex
 import java.io.File
+import com.fatix.fatipain.canvas.Preview
 import com.fatix.fatipain.canvas.Viewport
 import com.fatix.fatipain.engine.*
 
-enum class Tool { Brush, Eyedropper, Fill, Gradient, Select, Lasso, Text, Crop }
+enum class Tool { Brush, Eyedropper, Fill, Gradient, Select, Lasso, Text, Crop, Line, Box, Circle }
 
 class StudioViewModel(app: Application) : AndroidViewModel(app) {
     val viewport = Viewport()
@@ -33,9 +34,23 @@ class StudioViewModel(app: Application) : AndroidViewModel(app) {
     var message by mutableStateOf<String?>(null)
 
     fun toolAction(): ((Offset, Offset) -> Unit)? {
-        viewport.rectangle = tool == Tool.Select || tool == Tool.Crop
+        viewport.preview = when (tool) {
+            Tool.Select, Tool.Crop, Tool.Box -> Preview.Box
+            Tool.Circle -> Preview.Oval
+            Tool.Line, Tool.Gradient -> Preview.Line
+            else -> Preview.Path
+        }
         return when (tool) {
             Tool.Brush -> null
+            Tool.Line -> { a, b -> shape(listOf(a, b)) }
+            Tool.Box -> { a, b -> shape(listOf(a, Offset(b.x, a.y), b, Offset(a.x, b.y), a)) }
+            Tool.Circle -> { a, b ->
+                val c = (a + b) / 2f
+                shape((0..90).map {
+                    val t = it * Math.PI / 45
+                    c + Offset((kotlin.math.cos(t) * (b.x - a.x) / 2).toFloat(), (kotlin.math.sin(t) * (b.y - a.y) / 2).toFloat())
+                })
+            }
             Tool.Select -> { a, b -> lift(listOf(a, Offset(b.x, a.y), b, Offset(a.x, b.y))) }
             Tool.Text -> { _, end -> textAt = end }
             Tool.Crop -> { a, b ->
@@ -75,6 +90,13 @@ class StudioViewModel(app: Application) : AndroidViewModel(app) {
         val size = androidx.compose.ui.unit.IntSize(engine.width, engine.height)
         if (viewport.document != size) viewport.newDocument(size.width, size.height)
         frame.intValue++
+    }
+
+    /** Paints a shape with the current brush, as one undo step. */
+    private fun shape(points: List<Offset>) {
+        engine.begin(brush.copy(stabilizer = 0f), color.toInt())
+        points.forEach { engine.point(it.x, it.y, 1f) }
+        engine.end()
     }
 
     private fun lift(points: List<Offset>) {

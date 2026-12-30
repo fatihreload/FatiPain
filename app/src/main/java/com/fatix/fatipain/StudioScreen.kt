@@ -1,5 +1,11 @@
 package com.fatix.fatipain
 
+import androidx.compose.foundation.border
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
+import com.fatix.fatipain.engine.BrushType
+
 import androidx.activity.compose.BackHandler
 import androidx.compose.animation.*
 import androidx.compose.runtime.saveable.rememberSaveable
@@ -22,48 +28,51 @@ import kotlin.math.roundToInt
 @Composable
 fun StudioScreen(studio: StudioViewModel) {
     val viewport = studio.viewport
-    var showLayers by rememberSaveable { mutableStateOf(false) }
+    var panel by rememberSaveable { mutableStateOf("") } // "", brush, tools, layers
     var ui by rememberSaveable { mutableStateOf(true) }
     var creating by remember { mutableStateOf(false) }
-    BackHandler(!ui) { ui = true }
+    var picking by remember { mutableStateOf(false) }
+    fun toggle(name: String) { panel = if (panel == name) "" else name }
+    BackHandler(!ui || panel.isNotEmpty()) { if (!ui) ui = true else panel = "" }
     Box(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background)) {
         DrawingSurface(viewport, studio.engine, studio.frame, { studio.brush }, { studio.color.toInt() }, studio::toolAction, Modifier.fillMaxSize())
         val full by remember { derivedStateOf { studio.frame.intValue; studio.engine.full } }
         val selecting by remember { derivedStateOf { studio.frame.intValue; studio.engine.floating != null } }
-        AnimatedVisibility(ui, Modifier.align(Alignment.TopCenter), slideInVertically { -it } + fadeIn(), slideOutVertically { -it } + fadeOut()) {
-            ToolBar(studio, Modifier.safeDrawingPadding().padding(8.dp))
-        }
-        AnimatedVisibility(ui && showLayers, Modifier.align(Alignment.TopEnd), fadeIn() + scaleIn(), fadeOut() + scaleOut()) {
-            LayerPanel(studio, Modifier.safeDrawingPadding().padding(top = 80.dp, end = 8.dp))
-        }
-        AnimatedVisibility(ui, Modifier.align(Alignment.BottomCenter), slideInVertically { it } + fadeIn(), slideOutVertically { it } + fadeOut()) {
-            Column(
-                Modifier.windowInsetsPadding(WindowInsets.safeDrawing).padding(8.dp).widthIn(max = 640.dp),
-                verticalArrangement = Arrangement.spacedBy(6.dp), horizontalAlignment = Alignment.CenterHorizontally
-            ) {
-                if (selecting) SelectionPanel(studio) else BrushPanel(studio)
-                GlassBar {
-                    val engine = studio.engine
-                    studio.revision
-                    IconAction(StudioIcons.Undo, "Undo", engine.canUndo) { engine.undo(); studio.sync() }
-                    IconAction(StudioIcons.Redo, "Redo", engine.canRedo) { engine.redo(); studio.sync() }
-                    IconAction(StudioIcons.Layers, "Layers") { showLayers = !showLayers }
-                    FileMenu(studio)
-                    IconAction(StudioIcons.New, "New") { creating = true }
-                    IconAction(StudioIcons.Fit, "${(viewport.scale * 100).roundToInt()}%") { viewport.fit() }
-                    TextButton({ viewport.paper = Paper.entries[(viewport.paper.ordinal + 1) % Paper.entries.size] }) { Text(viewport.paper.name) }
-                    IconAction(StudioIcons.Theme, "Theme") { studio.dark = !studio.dark }
-                    IconAction(StudioIcons.Eye, "Hide") { ui = false }
-                }
+        if (ui) {
+            GlassBar(Modifier.align(Alignment.TopStart).safeDrawingPadding().padding(8.dp)) { FileMenu(studio) }
+            GlassBar(Modifier.align(Alignment.TopEnd).safeDrawingPadding().padding(8.dp)) {
+                val engine = studio.engine
+                studio.revision
+                IconAction(StudioIcons.Undo, "Undo", engine.canUndo) { engine.undo(); studio.sync() }
+                IconAction(StudioIcons.Redo, "Redo", engine.canRedo) { engine.redo(); studio.sync() }
+                IconAction(StudioIcons.Eye, "Hide") { ui = false; panel = "" }
             }
         }
-        if (!ui) GlassBar(Modifier.align(Alignment.BottomEnd).safeDrawingPadding().padding(8.dp)) {
-            IconAction(StudioIcons.Eye, "Show") { ui = true }
+        if (ui && panel == "layers") LayerPanel(studio, Modifier.align(Alignment.CenterEnd).padding(8.dp))
+        if (ui && panel == "tools") ToolMenu(studio, Modifier.align(Alignment.CenterEnd).padding(8.dp), { creating = true }) { panel = "" }
+        Column(
+            Modifier.align(Alignment.BottomCenter).safeDrawingPadding().padding(8.dp).widthIn(max = 640.dp),
+            verticalArrangement = Arrangement.spacedBy(6.dp), horizontalAlignment = Alignment.CenterHorizontally
+        ) {
+            studio.message?.let { Text(it, color = MaterialTheme.colorScheme.error) }
+            if (selecting) SelectionPanel(studio) else if (ui && panel == "brush") BrushPanel(studio)
+            if (ui) GlassBar {
+                IconAction(StudioIcons.Brush, studio.type.name) { studio.tool = Tool.Brush; toggle("brush") }
+                IconAction(StudioIcons.Eraser, if (studio.type == BrushType.Eraser) "Aktif" else "Hapus") {
+                    studio.tool = Tool.Brush
+                    studio.type = if (studio.type == BrushType.Eraser) BrushType.Pen else BrushType.Eraser
+                }
+                Box(Modifier.padding(horizontal = 10.dp).size(36.dp).clip(CircleShape).background(Color(studio.color))
+                    .border(2.dp, MaterialTheme.colorScheme.onSurface, CircleShape).clickable { picking = true })
+                IconAction(StudioIcons.Layers, "Layer") { toggle("layers") }
+                IconAction(StudioIcons.Fit, "Alat") { toggle("tools") }
+            } else GlassBar { IconAction(StudioIcons.Eye, "Show") { ui = true } }
         }
         if (full) Text("Memory limit reached. Use a smaller canvas.", Modifier.align(Alignment.Center), MaterialTheme.colorScheme.error)
     }
     // Blocks touches while a file is loading or being written.
     if (studio.busy) Box(Modifier.fillMaxSize().clickable {}, Alignment.Center) { CircularProgressIndicator() }
+    if (picking) ColorDialog(studio) { picking = false }
     ToolDialogs(studio)
     if (creating) NewCanvasDialog(studio) { creating = false }
 }

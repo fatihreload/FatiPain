@@ -17,34 +17,7 @@ import com.fatix.fatipain.ui.GlassBar
 import kotlin.math.*
 
 @Composable
-fun ToolBar(studio: StudioViewModel, modifier: Modifier) {
-    var picking by remember { mutableStateOf(false) }
-    val view = studio.viewport
-    Column(modifier, horizontalAlignment = Alignment.CenterHorizontally) {
-        GlassBar {
-            Tool.entries.forEach { t ->
-                FilterChip(studio.tool == t, { studio.tool = t; studio.message = null }, { Text(t.name) }, Modifier.padding(horizontal = 3.dp))
-            }
-            TextButton({ picking = true }) { Text("Color") }
-            TextButton({
-                view.symmetry = Symmetry.entries[(view.symmetry.ordinal + 1) % 4]
-                studio.engine.mirrorX = view.symmetry == Symmetry.Vertical || view.symmetry == Symmetry.Quad
-                studio.engine.mirrorY = view.symmetry == Symmetry.Horizontal || view.symmetry == Symmetry.Quad
-            }) { Text("Symmetry: ${view.symmetry.name}") }
-            TextButton({ view.guides.next(view.document.width.toFloat(), view.document.height.toFloat()) }) {
-                Text("Guide: ${view.guides.mode.label}")
-            }
-            FilterChip(view.grid, { view.grid = !view.grid }, { Text("Grid") })
-            TextButton({ studio.engine.flip(true); studio.frame.intValue++ }) { Text("Flip H") }
-            TextButton({ studio.engine.flip(false); studio.frame.intValue++ }) { Text("Flip V") }
-        }
-        studio.message?.let { Text(it, color = MaterialTheme.colorScheme.error) }
-    }
-    if (picking) ColorDialog(studio) { picking = false }
-}
-
-@Composable
-private fun ColorDialog(studio: StudioViewModel, close: () -> Unit) {
+internal fun ColorDialog(studio: StudioViewModel, close: () -> Unit) {
     val start = remember { FloatArray(3).also { android.graphics.Color.colorToHSV(studio.color.toInt(), it) } }
     var hue by remember { mutableFloatStateOf(start[0]) }
     var saturation by remember { mutableFloatStateOf(start[1]) }

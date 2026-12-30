@@ -12,6 +12,7 @@ class DrawingEngine {
     var width = 2048; private set
     var height = 2048; private set
     var mirrorX = false
+    var radial = false
     var floating: Floating? = null
     var mirrorY = false
     var layers = listOf(Layer(1, "Layer 1")); private set
@@ -138,6 +139,13 @@ class DrawingEngine {
     private fun stamp(b: Brush, cx: Float, cy: Float, p: Float, angle: Float) {
         if (b.wet > 0f && b.type != BrushType.Eraser) pickUp(b, cx, cy)
         stampOne(b, cx, cy, p, angle)
+        if (radial) for (k in 1..5) {
+            val turn = k * Math.PI / 3
+            val dx = cx - width / 2f
+            val dy = cy - height / 2f
+            stampOne(b, width / 2f + (dx * cos(turn) - dy * sin(turn)).toFloat(),
+                height / 2f + (dx * sin(turn) + dy * cos(turn)).toFloat(), p, angle + k * 60)
+        }
         if (mirrorX) stampOne(b, width - cx, cy, p, 180 - angle)
         if (mirrorY) stampOne(b, cx, height - cy, p, -angle)
         if (mirrorX && mirrorY) stampOne(b, width - cx, height - cy, p, 180 + angle)
