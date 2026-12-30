@@ -63,6 +63,17 @@ fun DrawingSurface(
                     drawLine(Color(0x77808080), Offset(w * k / 8, 0f), Offset(w * k / 8, h), line)
                     drawLine(Color(0x77808080), Offset(0f, h * k / 8), Offset(w, h * k / 8), line)
                 }
+                val trace = viewport.trace
+                if (trace.size > 1) {
+                    val teal = Color(0xFF12B5A5)
+                    if (viewport.rectangle) {
+                        val a = trace.first()
+                        val b = trace.last()
+                        drawRect(teal, Offset(minOf(a.x, b.x), minOf(a.y, b.y)),
+                            Size(kotlin.math.abs(a.x - b.x), kotlin.math.abs(a.y - b.y)),
+                            style = androidx.compose.ui.graphics.drawscope.Stroke(line))
+                    } else for (k in 1 until trace.size) drawLine(teal, trace[k - 1], trace[k], line)
+                }
                 val s = viewport.symmetry
                 if (s == Symmetry.Vertical || s == Symmetry.Quad) drawLine(Color(0xFF12B5A5), Offset(w / 2, 0f), Offset(w / 2, h), line)
                 if (s == Symmetry.Horizontal || s == Symmetry.Quad) drawLine(Color(0xFF12B5A5), Offset(0f, h / 2), Offset(w, h / 2), line)

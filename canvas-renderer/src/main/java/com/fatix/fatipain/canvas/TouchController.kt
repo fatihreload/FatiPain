@@ -12,6 +12,7 @@ class TouchController(private val viewport: Viewport, private val engine: Drawin
     lateinit var action: () -> ((Offset, Offset) -> Unit)?
     private var pending: ((Offset, Offset) -> Unit)? = null
     private var from = Offset.Zero
+    private var moving = false
     private var to = Offset.Zero
     private var drawing = -1
     private var byStylus = false
@@ -33,8 +34,11 @@ class TouchController(private val viewport: Viewport, private val engine: Drawin
                     byStylus = stylus
                     val b = brush()
                     val eraserEnd = type == MotionEvent.TOOL_TYPE_ERASER
-                    pending = if (eraserEnd) null else action()
+                    moving = engine.floating != null && !eraserEnd
+                    pending = if (moving) { _, _ -> } else if (eraserEnd) null else action()
+                    viewport.trace.clear()
                     from = viewport.toDocument(Offset(e.getX(i), e.getY(i)))
+                    to = from
                     if (pending == null) engine.begin(if (eraserEnd) defaultBrush(BrushType.Eraser) else b, color())
                     add(e, i)
                 } else if (!byStylus && drawing != -1 && e.eventTime - e.downTime < 250) stop(false)
@@ -67,6 +71,8 @@ class TouchController(private val viewport: Viewport, private val engine: Drawin
 
     private fun add(e: MotionEvent, i: Int, finishing: Boolean = false) {
         val p = viewport.toDocument(Offset(e.getX(i), e.getY(i)))
+        if (moving) engine.floating?.let { it.dx += p.x - to.x; it.dy += p.y - to.y }
+        else if (pending != null) viewport.trace.add(p)
         to = p
         // A lifting stylus reports near-zero pressure, so keep a small floor.
         engine.point(p.x, p.y, if (byStylus) e.getPressure(i).coerceAtLeast(0.05f) else 1f, finishing)
@@ -78,6 +84,8 @@ class TouchController(private val viewport: Viewport, private val engine: Drawin
         if (tool != null) { if (keep) tool(from, to) }
         else if (keep) engine.end() else engine.cancel()
         pending = null
+        moving = false
+        viewport.trace.clear()
         drawing = -1
         byStylus = false
     }

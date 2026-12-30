@@ -29,6 +29,7 @@ fun StudioScreen(studio: StudioViewModel) {
     Box(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background)) {
         DrawingSurface(viewport, studio.engine, studio.frame, { studio.brush }, { studio.color.toInt() }, studio::toolAction, Modifier.fillMaxSize())
         val full by remember { derivedStateOf { studio.frame.intValue; studio.engine.full } }
+        val selecting by remember { derivedStateOf { studio.frame.intValue; studio.engine.floating != null } }
         AnimatedVisibility(ui, Modifier.align(Alignment.TopCenter), slideInVertically { -it } + fadeIn(), slideOutVertically { -it } + fadeOut()) {
             ToolBar(studio, Modifier.safeDrawingPadding().padding(8.dp))
         }
@@ -40,7 +41,7 @@ fun StudioScreen(studio: StudioViewModel) {
                 Modifier.windowInsetsPadding(WindowInsets.safeDrawing).padding(8.dp).widthIn(max = 640.dp),
                 verticalArrangement = Arrangement.spacedBy(6.dp), horizontalAlignment = Alignment.CenterHorizontally
             ) {
-                BrushPanel(studio)
+                if (selecting) SelectionPanel(studio) else BrushPanel(studio)
                 GlassBar {
                     val engine = studio.engine
                     studio.revision

@@ -10,6 +10,9 @@ enum class Symmetry { Off, Vertical, Horizontal, Quad }
 
 class Viewport {
     var document by mutableStateOf(IntSize(2048, 2048)); private set
+    /** Document points of the current tool gesture, for the on-screen outline. */
+    val trace = mutableStateListOf<Offset>()
+    var rectangle = false
     var grid by mutableStateOf(false)
     var symmetry by mutableStateOf(Symmetry.Off)
     var paper by mutableStateOf(Paper.White)

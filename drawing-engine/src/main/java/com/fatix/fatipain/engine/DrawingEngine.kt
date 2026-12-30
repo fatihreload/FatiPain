@@ -12,6 +12,7 @@ class DrawingEngine {
     var width = 2048; private set
     var height = 2048; private set
     var mirrorX = false
+    var floating: Floating? = null
     var mirrorY = false
     var layers = listOf(Layer(1, "Layer 1")); private set
     var active = 0; private set
@@ -88,7 +89,7 @@ class DrawingEngine {
     fun begin(b: Brush, color: Int) {
         val layer = layers[active]
         val erase = b.type == BrushType.Eraser
-        if (layer.locked || !layer.visible || (erase && layer.alphaLock)) return
+        if (floating != null || layer.locked || !layer.visible || (erase && layer.alphaLock)) return
         brush = b
         started = false
         if (erase) working = HashMap(layer.tiles)
@@ -185,7 +186,7 @@ class DrawingEngine {
     }
 
     fun cancel() {
-        stroke.clear(); owned.clear(); working = HashMap(); brush = null
+        stroke.clear(); owned.clear(); working = HashMap(); brush = null; floating = null
     }
 
     private fun makeTip(texture: Texture, hardness: Float): Bitmap {

@@ -25,6 +25,7 @@ fun LayerPanel(studio: StudioViewModel, modifier: Modifier) {
 
     Surface(modifier.width(290.dp), MaterialTheme.shapes.extraLarge, MaterialTheme.colorScheme.surface.copy(alpha = 0.93f)) {
         Column(Modifier.heightIn(max = 430.dp).verticalScroll(rememberScrollState()).padding(10.dp)) {
+            studio.revision
             engine.layers.indices.reversed().forEach { i ->
                 val l = engine.layers[i]
                 Row(Modifier.fillMaxWidth()

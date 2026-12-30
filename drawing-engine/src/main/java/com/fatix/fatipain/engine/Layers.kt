@@ -30,7 +30,11 @@ fun DrawingEngine.render(c: Canvas, filter: Boolean, isolate: Boolean) {
     val current = brush
     fun content(i: Int) {
         val l = layers[i]
-        if (i != active || current == null) c.tiles(l.tiles, plain, target)
+        val f = floating
+        if (i == active && f != null) {
+            c.tiles(if (f.keep) l.tiles else f.hole, plain, target)
+            c.drawBitmap(f.image, f.matrix(), plain)
+        } else if (i != active || current == null) c.tiles(l.tiles, plain, target)
         else if (current.type == BrushType.Eraser) c.tiles(working, plain, target)
         else {
             c.tiles(l.tiles, plain, target)

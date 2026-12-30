@@ -11,7 +11,7 @@ import java.io.File
 import com.fatix.fatipain.canvas.Viewport
 import com.fatix.fatipain.engine.*
 
-enum class Tool { Brush, Eyedropper, Fill, Gradient }
+enum class Tool { Brush, Eyedropper, Fill, Gradient, Select, Lasso }
 
 class StudioViewModel(app: Application) : AndroidViewModel(app) {
     val viewport = Viewport()
@@ -33,8 +33,11 @@ class StudioViewModel(app: Application) : AndroidViewModel(app) {
     var message by mutableStateOf<String?>(null)
 
     fun toolAction(): ((Offset, Offset) -> Unit)? {
+        viewport.rectangle = tool == Tool.Select
         return when (tool) {
             Tool.Brush -> null
+            Tool.Select -> { a, b -> lift(listOf(a, Offset(b.x, a.y), b, Offset(a.x, b.y))) }
+            Tool.Lasso -> { _, _ -> lift(viewport.trace.toList()) }
             Tool.Eyedropper -> { _, end ->
                 engine.pick(end.x.toInt(), end.y.toInt(), viewport.paper.argb)?.let {
                     color = it.toLong() and 0xFFFFFFFFL
@@ -55,6 +58,11 @@ class StudioViewModel(app: Application) : AndroidViewModel(app) {
             if (result == null) message = "Blocked: layer locked or hidden, or canvas over 16 MP"
             else if (result !== old) engine.change { it.copy(tiles = result) }
         }
+    }
+
+    private fun lift(points: List<Offset>) {
+        val ok = engine.lift(points.map { android.graphics.PointF(it.x, it.y) })
+        message = if (ok) null else "Nothing selected, or layer is locked, hidden or alpha locked"
     }
 
     var brush: Brush

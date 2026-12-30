@@ -1,0 +1,74 @@
+package com.fatix.fatipain.engine
+
+import android.graphics.*
+import kotlin.math.*
+
+/** Pixels lifted from the active layer, not yet committed. */
+class Floating(val image: Bitmap, val hole: Map<Point, Bitmap>, private val cx: Float, private val cy: Float) {
+    var dx = 0f
+    var dy = 0f
+    var scale = 1f
+    var angle = 0f
+    var flipped = false
+    var keep = false
+
+    fun matrix() = Matrix().also {
+        it.postTranslate(-image.width / 2f, -image.height / 2f)
+        it.postScale(if (flipped) -scale else scale, scale)
+        it.postRotate(angle)
+        it.postTranslate(cx + dx, cy + dy)
+    }
+}
+
+fun DrawingEngine.lift(points: List<PointF>): Boolean {
+    val layer = layers[active]
+    if (points.size < 3 || layer.locked || !layer.visible || layer.alphaLock) return false
+    val path = Path()
+    points.forEachIndexed { i, p -> if (i == 0) path.moveTo(p.x, p.y) else path.lineTo(p.x, p.y) }
+    path.close()
+    val bounds = RectF().also { path.computeBounds(it, true) }
+    val area = Rect().also { bounds.roundOut(it) }
+    if (!area.intersect(0, 0, width, height) || area.width() < 2 || area.height() < 2) return false
+    if (area.width().toLong() * area.height() > 4096L * 4096L) return false
+    val image = Bitmap.createBitmap(area.width(), area.height(), Bitmap.Config.ARGB_8888)
+    val canvas = Canvas(image)
+    canvas.translate(-area.left.toFloat(), -area.top.toFloat())
+    canvas.clipPath(path)
+    val hole = HashMap(layer.tiles)
+    val erase = Paint().apply { blendMode = BlendMode.CLEAR }
+    for ((key, tile) in layer.tiles) {
+        val x = key.x * TILE
+        val y = key.y * TILE
+        // Includes the 1 px gutter.
+        if (!Rect.intersects(area, Rect(x - 1, y - 1, x + TILE + 1, y + TILE + 1))) continue
+        canvas.drawBitmap(tile, Rect(1, 1, TILE + 1, TILE + 1), Rect(x, y, x + TILE, y + TILE), null)
+        val copy = tile.copy(Bitmap.Config.ARGB_8888, true)
+        Canvas(copy).apply { translate(1f - x, 1f - y); drawPath(path, erase) }
+        hole[key] = copy
+    }
+    floating = Floating(image, hole, area.exactCenterX(), area.exactCenterY())
+    return true
+}
+
+fun DrawingEngine.applyFloating() {
+    val f = floating ?: return
+    val map = HashMap(if (f.keep) layers[active].tiles else f.hole)
+    val matrix = f.matrix()
+    val bounds = RectF(0f, 0f, f.image.width.toFloat(), f.image.height.toFloat())
+    matrix.mapRect(bounds)
+    val paint = Paint(Paint.FILTER_BITMAP_FLAG)
+    val columns = max(0, floor((bounds.left - 1) / TILE).toInt())..min((width - 1) / TILE, floor((bounds.right + 1) / TILE).toInt())
+    val rows = max(0, floor((bounds.top - 1) / TILE).toInt())..min((height - 1) / TILE, floor((bounds.bottom + 1) / TILE).toInt())
+    for (i in columns) for (j in rows) {
+        val key = Point(i, j)
+        val tile = map[key]?.copy(Bitmap.Config.ARGB_8888, true) ?: Bitmap.createBitmap(SIDE, SIDE, Bitmap.Config.ARGB_8888)
+        Canvas(tile).apply { translate(1f - i * TILE, 1f - j * TILE); drawBitmap(f.image, matrix, paint) }
+        map[key] = tile
+    }
+    change { it.copy(tiles = map) }
+}
+
+fun DrawingEngine.deleteFloating() {
+    val f = floating ?: return
+    change { it.copy(tiles = f.hole) }
+}
