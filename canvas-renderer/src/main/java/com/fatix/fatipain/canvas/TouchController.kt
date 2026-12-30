@@ -93,6 +93,7 @@ class TouchController(private val viewport: Viewport, private val engine: Drawin
         }
         else if (pending != null) viewport.trace.add(p)
         to = p
+        engine.brush?.let { viewport.cursor = p; viewport.cursorSize = it.size }
         // A lifting stylus reports near-zero pressure, so keep a small floor.
         val q = viewport.guides.constrain(p, 12f / viewport.scale) ?: return
         engine.point(q.x, q.y, if (byStylus) e.getPressure(i).coerceAtLeast(0.05f) else 1f, finishing)
@@ -107,6 +108,7 @@ class TouchController(private val viewport: Viewport, private val engine: Drawin
         moving = false
         grab = -1
         viewport.trace.clear()
+        viewport.cursor = null
         drawing = -1
         byStylus = false
     }

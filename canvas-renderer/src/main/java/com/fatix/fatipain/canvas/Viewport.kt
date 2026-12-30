@@ -19,6 +19,9 @@ class Viewport {
     var locked by mutableStateOf(false)
     val guides = Guides()
     var grid by mutableStateOf(false)
+    /** Where the brush tip circle is shown, in document coordinates; null hides it. */
+    var cursor by mutableStateOf<androidx.compose.ui.geometry.Offset?>(null)
+    var cursorSize by mutableStateOf(0f)
     var symmetry by mutableStateOf(Symmetry.Off)
     var paper by mutableStateOf(Paper.White)
     var scale by mutableFloatStateOf(1f); private set

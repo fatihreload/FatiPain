@@ -92,6 +92,12 @@ fun DrawingSurface(
             engine.floating?.takeIf { it.handles }?.corners()?.let { q ->
                 for (k in 0..3) drawCircle(teal, 18f / viewport.scale, Offset(q[2 * k], q[2 * k + 1]))
             }
+            viewport.cursor?.let {
+                val r = viewport.cursorSize / 2
+                val style = androidx.compose.ui.graphics.drawscope.Stroke(3f / viewport.scale)
+                drawCircle(Color.Black, r, it, style = style)
+                drawCircle(Color.White, r + 2f / viewport.scale, it, style = style)
+            }
             drawGuides(viewport.guides, maxOf(w, h), 2f / viewport.scale)
         }
     }
