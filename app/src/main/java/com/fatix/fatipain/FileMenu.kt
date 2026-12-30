@@ -42,7 +42,7 @@ fun FileMenu(studio: StudioViewModel) {
                     TextButton({ close { backup.launch("${studio.name}.fatipain") } }) { Text("Backup") }
                 }
                 Line {
-                    listOf("png" to "png", "jpeg" to "jpg", "webp" to "webp").forEach { (kind, ext) ->
+                    listOf("png" to "png", "jpeg" to "jpg", "webp" to "webp", "psd" to "psd").forEach { (kind, ext) ->
                         TextButton({ close { type = kind; export.launch("${studio.name}.$ext") } }) { Text("Export ${ext.uppercase()}") }
                     }
                 }

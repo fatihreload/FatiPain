@@ -143,8 +143,12 @@ fun StudioViewModel.export(uri: Uri, type: String) = job {
     withContext(Dispatchers.Default) {
         val image = Bitmap.createBitmap(s.w, s.h, Bitmap.Config.ARGB_8888)
         val canvas = Canvas(image)
-        canvas.drawColor(if (type == "jpeg" && s.paper == Paper.Transparent) Color.WHITE else s.paper.argb)
+        canvas.drawColor(if ((type == "jpeg" || type == "psd") && s.paper == Paper.Transparent) Color.WHITE else s.paper.argb)
         DrawingEngine().apply { load(s.w, s.h, s.layers, s.active) }.render(canvas, false, true)
+        if (type == "psd") {
+            writeLayeredPsd(output(uri), s.w, s.h, s.layers, image)
+            return@withContext
+        }
         val format = when {
             type == "png" -> Bitmap.CompressFormat.PNG
             type == "jpeg" -> Bitmap.CompressFormat.JPEG
