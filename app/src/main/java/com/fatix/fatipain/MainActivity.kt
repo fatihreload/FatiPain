@@ -10,6 +10,11 @@ import com.fatix.fatipain.ui.FatiTheme
 class MainActivity : ComponentActivity() {
     private val studio: StudioViewModel by viewModels()
 
+    override fun onStop() {
+        super.onStop()
+        studio.save()
+    }
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         setContent {

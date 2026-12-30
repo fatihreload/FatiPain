@@ -9,7 +9,7 @@ import androidx.compose.ui.*
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import com.fatix.fatipain.canvas.*
-import com.fatix.fatipain.engine.DrawingEngine
+import androidx.compose.foundation.clickable
 import com.fatix.fatipain.ui.GlassBar
 import kotlin.math.roundToInt
 
@@ -35,6 +35,7 @@ fun StudioScreen(studio: StudioViewModel) {
             TextButton({ engine.undo(); studio.frame.intValue++ }, enabled = engine.canUndo) { Text("Undo") }
             TextButton({ engine.redo(); studio.frame.intValue++ }, enabled = engine.canRedo) { Text("Redo") }
             TextButton({ showLayers = !showLayers }) { Text("Layers") }
+            FileMenu(studio)
             TextButton({ creating = true }) { Text("New") }
             TextButton({ viewport.paper = Paper.entries[(viewport.paper.ordinal + 1) % Paper.entries.size] }) {
                 Text("Paper: ${viewport.paper.name}")
@@ -44,11 +45,14 @@ fun StudioScreen(studio: StudioViewModel) {
         }
         }
     }
-    if (creating) NewCanvasDialog(viewport, studio.engine, studio.frame) { creating = false }
+    // Blocks touches while a file is loading or being written.
+    if (studio.busy) Box(Modifier.fillMaxSize().clickable {}, Alignment.Center) { CircularProgressIndicator() }
+    if (creating) NewCanvasDialog(studio) { creating = false }
 }
 
 @Composable
-private fun NewCanvasDialog(viewport: Viewport, engine: DrawingEngine, frame: MutableIntState, close: () -> Unit) {
+private fun NewCanvasDialog(studio: StudioViewModel, close: () -> Unit) {
+    val viewport = studio.viewport
     var width by remember { mutableStateOf(viewport.document.width.toString()) }
     var height by remember { mutableStateOf(viewport.document.height.toString()) }
     val w = width.toIntOrNull()?.takeIf { it in 16..8192 }
@@ -59,7 +63,6 @@ private fun NewCanvasDialog(viewport: Viewport, engine: DrawingEngine, frame: Mu
         title = { Text("New canvas") },
         text = {
             Column {
-                Text("This erases the current drawing. Saving arrives in Stage 5.")
                 Row {
                     listOf("1:1" to (2048 to 2048), "4:3" to (2048 to 1536), "16:9" to (2560 to 1440)).forEach { (name, s) ->
                         TextButton({ width = "${s.first}"; height = "${s.second}" }) { Text(name) }
@@ -70,7 +73,7 @@ private fun NewCanvasDialog(viewport: Viewport, engine: DrawingEngine, frame: Mu
             }
         },
         confirmButton = {
-            TextButton({ viewport.newDocument(w!!, h!!); engine.reset(w, h); frame.intValue++; close() }, enabled = w != null && h != null) { Text("Create") }
+            TextButton({ studio.newProject(w!!, h!!); close() }, enabled = w != null && h != null) { Text("Create") }
         },
         dismissButton = { TextButton(close) { Text("Cancel") } }
     )

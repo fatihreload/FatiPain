@@ -2,13 +2,18 @@ package com.fatix.fatipain
 
 import androidx.compose.runtime.*
 import androidx.compose.ui.geometry.Offset
-import androidx.lifecycle.ViewModel
+import android.app.Application
+import androidx.lifecycle.AndroidViewModel
+import androidx.lifecycle.viewModelScope
+import kotlinx.coroutines.*
+import kotlinx.coroutines.sync.Mutex
+import java.io.File
 import com.fatix.fatipain.canvas.Viewport
 import com.fatix.fatipain.engine.*
 
 enum class Tool { Brush, Eyedropper, Fill, Gradient }
 
-class StudioViewModel : ViewModel() {
+class StudioViewModel(app: Application) : AndroidViewModel(app) {
     val viewport = Viewport()
     val engine = DrawingEngine()
     val frame = mutableIntStateOf(0)
@@ -16,6 +21,14 @@ class StudioViewModel : ViewModel() {
     var color by mutableLongStateOf(0xFF1B1B1F)
     var type by mutableStateOf(BrushType.Pen)
     private val brushes = mutableStateMapOf<BrushType, Brush>()
+    val folder = File(app.filesDir, "projects").apply { mkdirs() }
+    val prefs = app.getSharedPreferences("studio", 0)
+    var name by mutableStateOf(prefs.getString("last", null) ?: "Untitled")
+    var busy by mutableStateOf(false)
+    val lock = Mutex()
+    var savedLayers: Any = engine.layers
+    var savedPaper = viewport.paper
+
     var tool by mutableStateOf(Tool.Brush)
     var message by mutableStateOf<String?>(null)
 
@@ -37,4 +50,9 @@ class StudioViewModel : ViewModel() {
     var brush: Brush
         get() = brushes[type] ?: defaultBrush(type)
         set(value) { brushes[value.type] = value }
+
+    init {
+        if (file(name).exists()) job { open(name) }
+        viewModelScope.launch { while (true) { delay(20_000); save() } }
+    }
 }

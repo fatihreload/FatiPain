@@ -42,6 +42,10 @@ class DrawingEngine {
         layers = listOf(Layer(1, "Layer 1")); active = 0; used = 0; full = false
     }
 
+    fun load(w: Int, h: Int, list: List<Layer>, index: Int) {
+        reset(w, h); layers = list; active = index.coerceIn(list.indices); trim()
+    }
+
     fun select(index: Int) { cancel(); active = index.coerceIn(layers.indices) }
 
     /** Every document change goes through here. Committed bitmaps are never modified again. */
