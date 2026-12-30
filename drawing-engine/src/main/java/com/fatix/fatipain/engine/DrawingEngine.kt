@@ -38,6 +38,8 @@ class DrawingEngine {
     private var y = 0f
     private var pressure = 1f
     private var carry = 0f
+    private var pigment = 0
+    private var loaded = 0
     private var started = false
 
     fun reset(w: Int, h: Int) {
@@ -106,6 +108,7 @@ class DrawingEngine {
         if (erase) working = HashMap(layer.tiles)
         tip = tips.getOrPut(b.texture to b.hardness) { makeTip(b.texture, b.hardness) }
         dab.color = color
+        pigment = color; loaded = color
         dab.blendMode = if (erase) BlendMode.DST_OUT else null
     }
 
@@ -133,10 +136,24 @@ class DrawingEngine {
     }
 
     private fun stamp(b: Brush, cx: Float, cy: Float, p: Float, angle: Float) {
+        if (b.wet > 0f && b.type != BrushType.Eraser) pickUp(b, cx, cy)
         stampOne(b, cx, cy, p, angle)
         if (mirrorX) stampOne(b, width - cx, cy, p, 180 - angle)
         if (mirrorY) stampOne(b, cx, height - cy, p, -angle)
         if (mirrorX && mirrorY) stampOne(b, width - cx, height - cy, p, 180 + angle)
+    }
+
+    /** Carries colour from the layer along the stroke, slowly reloading with the chosen colour. */
+    private fun pickUp(b: Brush, cx: Float, cy: Float) {
+        val px = cx.toInt()
+        val py = cy.toInt()
+        loaded = mixPaint(loaded, pigment, 0.04f * (1 - b.wet))
+        if (px in 0 until width && py in 0 until height) {
+            val under = layers[active].tiles[Point(px / TILE, py / TILE)]?.getPixel(px % TILE + 1, py % TILE + 1) ?: 0
+            val cover = (under ushr 24) / 255f
+            if (cover > 0f) loaded = mixPaint(loaded, under, b.wet * cover * 0.2f)
+        }
+        dab.color = loaded
     }
 
     private fun stampOne(b: Brush, cx: Float, cy: Float, p: Float, angle: Float) {

@@ -28,6 +28,7 @@ fun BrushPanel(studio: StudioViewModel) {
             Setting("Spacing ${percent(b.spacing)}", b.spacing, 0.02f..1f) { studio.brush = b.copy(spacing = it) }
             Setting("Stabilization ${percent(b.stabilizer)}", b.stabilizer, 0f..1f) { studio.brush = b.copy(stabilizer = it) }
             Setting("Hardness ${percent(b.hardness)}", b.hardness, 0f..0.95f) { studio.brush = b.copy(hardness = it) }
+            if (b.type != BrushType.Eraser) Setting("Color mixing ${percent(b.wet)}", b.wet, 0f..1f) { studio.brush = b.copy(wet = it) }
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Text("Pressure: size ")
                 Switch(b.pressureSize, { studio.brush = b.copy(pressureSize = it) })
