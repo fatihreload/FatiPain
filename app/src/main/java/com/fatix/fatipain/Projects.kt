@@ -24,7 +24,9 @@ private fun write(s: Snapshot, out: OutputStream) = ZipOutputStream(out.buffered
     val list = JSONArray()
     s.layers.forEach { l ->
         list.put(JSONObject().put("id", l.id).put("name", l.name).put("visible", l.visible).put("locked", l.locked)
-            .put("alphaLock", l.alphaLock).put("clip", l.clip).put("opacity", l.opacity.toDouble()).put("blend", l.blend.name))
+            .put("alphaLock", l.alphaLock).put("clip", l.clip).put("opacity", l.opacity.toDouble()).put("blend", l.blend.name).put("group", l.group?.let { g ->
+                JSONObject().put("id", g.id).put("name", g.name).put("visible", g.visible).put("opacity", g.opacity.toDouble()).put("blend", g.blend.name)
+            }))
         l.tiles.forEach { (k, t) ->
             val buffer = ByteBuffer.allocate(t.byteCount)
             t.copyPixelsToBuffer(buffer)
@@ -51,7 +53,9 @@ private fun read(file: File): Snapshot = ZipFile(file).use { zip ->
             Point(x, y) to tile
         }
         Layer(id, j.getString("name"), tiles, j.getBoolean("visible"), j.getBoolean("locked"), j.getBoolean("alphaLock"),
-            j.getBoolean("clip"), j.getDouble("opacity").toFloat(), Blend.valueOf(j.getString("blend")))
+            j.getBoolean("clip"), j.getDouble("opacity").toFloat(), Blend.valueOf(j.getString("blend")), j.optJSONObject("group")?.let { g ->
+                Group(g.getInt("id"), g.getString("name"), g.getBoolean("visible"), g.getDouble("opacity").toFloat(), Blend.valueOf(g.getString("blend")))
+            })
     }
     Snapshot(m.getInt("width"), m.getInt("height"), Paper.valueOf(m.getString("paper")), layers, m.getInt("active"))
 }

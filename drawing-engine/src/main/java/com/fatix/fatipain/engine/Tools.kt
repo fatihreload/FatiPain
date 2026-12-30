@@ -5,7 +5,7 @@ import kotlin.math.abs
 
 private const val MAX_AREA = 4096L * 4096L
 
-private fun DrawingEngine.editable() = layers[active].let { !it.locked && it.visible }
+private fun DrawingEngine.editable() = layers[active].let { !it.locked && it.shown }
 private fun DrawingEngine.smallEnough() = width.toLong() * height <= MAX_AREA
 private fun blank() = Bitmap.createBitmap(SIDE, SIDE, Bitmap.Config.ARGB_8888)
 

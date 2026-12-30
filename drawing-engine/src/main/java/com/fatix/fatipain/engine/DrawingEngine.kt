@@ -100,7 +100,7 @@ class DrawingEngine {
     fun begin(b: Brush, color: Int) {
         val layer = layers[active]
         val erase = b.type == BrushType.Eraser
-        if (floating != null || layer.locked || !layer.visible || (erase && layer.alphaLock)) return
+        if (floating != null || layer.locked || !layer.shown || (erase && layer.alphaLock)) return
         brush = b
         started = false
         if (erase) working = HashMap(layer.tiles)

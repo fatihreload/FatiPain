@@ -8,11 +8,16 @@ enum class Blend(val mode: BlendMode) {
     SoftLight(BlendMode.SOFT_LIGHT), Difference(BlendMode.DIFFERENCE), Add(BlendMode.PLUS)
 }
 
+/** Held by each member. Members are always next to each other; no nesting. */
+data class Group(val id: Int, val name: String, val visible: Boolean = true, val opacity: Float = 1f, val blend: Blend = Blend.Normal)
+
 data class Layer(
     val id: Int, val name: String, val tiles: Map<Point, Bitmap> = emptyMap(),
     val visible: Boolean = true, val locked: Boolean = false, val alphaLock: Boolean = false,
-    val clip: Boolean = false, val opacity: Float = 1f, val blend: Blend = Blend.Normal
-)
+    val clip: Boolean = false, val opacity: Float = 1f, val blend: Blend = Blend.Normal, val group: Group? = null
+) {
+    val shown get() = visible && group?.visible != false
+}
 
 private fun paintOf(l: Layer) = Paint().apply { alpha = (l.opacity * 255).toInt(); blendMode = l.blend.mode }
 private val source = Rect(1, 1, TILE + 1, TILE + 1)
@@ -46,27 +51,40 @@ fun DrawingEngine.render(c: Canvas, filter: Boolean, isolate: Boolean) {
             } else c.tiles(stroke, top, target)
         }
     }
-    val blended = isolate && layers.any { it.blend != Blend.Normal }
+    val blended = isolate && layers.any { it.blend != Blend.Normal || (it.group != null && it.group.blend != Blend.Normal) }
     val all = if (blended) c.saveLayer(null, null) else c.save()
     var i = 0
     while (i < layers.size) {
-        var j = i + 1
-        while (j < layers.size && layers[j].clip) j++
-        val base = layers[i]
-        if (base.visible) {
-            val buffered = base.opacity < 1f || base.blend != Blend.Normal || j > i + 1 ||
-                (i == active && current != null && base.alphaLock)
-            val group = if (buffered) c.saveLayer(null, paintOf(base)) else c.save()
-            content(i)
-            for (k in i + 1 until j) if (layers[k].visible) {
-                c.saveLayer(null, paintOf(layers[k]))
-                content(k)
-                c.saveLayer(null, mask); content(i); c.restore()
-                c.restore()
+        val group = layers[i].group
+        var end = i + 1
+        while (end < layers.size && group != null && layers[end].group?.id == group.id) end++
+        if (group == null) while (end < layers.size && layers[end].group == null) end++
+        if (group?.visible != false) {
+            val outer = if (group != null && (group.opacity < 1f || group.blend != Blend.Normal))
+                c.saveLayer(null, Paint().apply { alpha = (group.opacity * 255).toInt(); blendMode = group.blend.mode })
+            else c.save()
+            while (i < end) {
+                var j = i + 1
+                while (j < end && layers[j].clip) j++
+                val base = layers[i]
+                if (base.visible) {
+                    val buffered = base.opacity < 1f || base.blend != Blend.Normal || j > i + 1 ||
+                        (i == active && current != null && base.alphaLock)
+                    val inner = if (buffered) c.saveLayer(null, paintOf(base)) else c.save()
+                    content(i)
+                    for (k in i + 1 until j) if (layers[k].visible) {
+                        c.saveLayer(null, paintOf(layers[k]))
+                        content(k)
+                        c.saveLayer(null, mask); content(i); c.restore()
+                        c.restore()
+                    }
+                    c.restoreToCount(inner)
+                }
+                i = j
             }
-            c.restoreToCount(group)
+            c.restoreToCount(outer)
         }
-        i = j
+        i = end
     }
     c.restoreToCount(all)
 }
@@ -87,7 +105,7 @@ fun DrawingEngine.change(f: (Layer) -> Layer) =
 fun DrawingEngine.addLayer() {
     if (layers.size >= 50) return
     val id = nextId()
-    commit(layers.toMutableList().apply { add(active + 1, Layer(id, "Layer $id")) }, active + 1)
+    commit(layers.toMutableList().apply { add(active + 1, Layer(id, "Layer $id", group = layers[active].group)) }, active + 1)
 }
 
 fun DrawingEngine.duplicateLayer() {
@@ -100,9 +118,45 @@ fun DrawingEngine.deleteLayer() {
     if (layers.size > 1) commit(layers.filterIndexed { i, _ -> i != active }, maxOf(0, active - 1))
 }
 
+/** Moving past a group edge joins or leaves the group, keeping members together. */
 fun DrawingEngine.moveLayer(by: Int) {
-    val to = active + by
-    if (to in layers.indices) commit(layers.toMutableList().apply { add(to, removeAt(active)) }, to)
+    val own = layers[active].group
+    val other = layers.getOrNull(active + by)
+    if (own != null && other?.group?.id != own.id) change { it.copy(group = null) }
+    else if (other == null) return
+    else if (own == null && other.group != null) change { it.copy(group = other.group) }
+    else commit(layers.toMutableList().apply { add(active + by, removeAt(active)) }, active + by)
+}
+
+fun DrawingEngine.groupLayer() {
+    val id = layers.maxOf { it.group?.id ?: 0 } + 1
+    change { it.copy(group = Group(id, "Group $id")) }
+}
+
+fun DrawingEngine.changeGroup(f: (Group) -> Group?) {
+    val own = layers[active].group ?: return
+    val next = f(own)
+    commit(layers.map { if (it.group?.id == own.id) it.copy(group = next) else it })
+}
+
+fun DrawingEngine.deleteGroup() {
+    val own = layers[active].group ?: return
+    val rest = layers.filter { it.group?.id != own.id }
+    if (rest.isNotEmpty()) commit(rest, minOf(active, rest.lastIndex))
+}
+
+/** Swaps the whole group with the layer or group next to it. */
+fun DrawingEngine.moveGroup(up: Boolean) {
+    val own = layers[active].group ?: return
+    val from = layers.indexOfFirst { it.group?.id == own.id }
+    val to = layers.indexOfLast { it.group?.id == own.id } + 1
+    val other = layers.getOrNull(if (up) to else from - 1) ?: return
+    val size = other.group?.let { g -> layers.count { it.group?.id == g.id } } ?: 1
+    val next = layers.toMutableList()
+    val block = next.subList(from, to).toList()
+    next.subList(from, to).clear()
+    next.addAll(if (up) from + size else from - size, block)
+    commit(next, active + if (up) size else -size)
 }
 
 val DrawingEngine.canMerge: Boolean
@@ -110,7 +164,7 @@ val DrawingEngine.canMerge: Boolean
         if (active == 0) return false
         val top = layers[active]
         val low = layers[active - 1]
-        return top.visible && low.visible && !low.locked && !(low.clip && !top.clip)
+        return top.visible && low.visible && top.group?.id == low.group?.id && !low.locked && !(low.clip && !top.clip)
     }
 
 fun DrawingEngine.mergeDown() {

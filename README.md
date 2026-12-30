@@ -1,4 +1,4 @@
-# FatiPain: Stage 10 (ruler and perspective guides). Use the release APK for normal drawing. Requires Android 10+
+# FatiPain: Stage 11 (layer groups). Use the release APK for normal drawing. Requires Android 10+
 Push the contents of this folder to the root of a GitHub repository.
 APKs appear under Actions > the latest run > Artifacts.
 Release APKs use a temporary debug key, so an update may require uninstalling first.

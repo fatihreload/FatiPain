@@ -9,7 +9,7 @@ import kotlin.math.ceil
 fun DrawingEngine.placeText(
     text: String, x: Float, y: Float, color: Int, size: Float, family: String, bold: Boolean, italic: Boolean
 ): Boolean {
-    if (!layers[active].visible || layers.size >= 50) return false
+    if (!layers[active].shown || layers.size >= 50) return false
     val paint = TextPaint(Paint.ANTI_ALIAS_FLAG).also {
         it.color = color
         it.textSize = size

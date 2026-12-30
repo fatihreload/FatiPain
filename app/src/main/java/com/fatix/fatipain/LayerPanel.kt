@@ -28,7 +28,14 @@ fun LayerPanel(studio: StudioViewModel, modifier: Modifier) {
             studio.revision
             engine.layers.indices.reversed().forEach { i ->
                 val l = engine.layers[i]
-                Row(Modifier.fillMaxWidth()
+                val g = l.group
+                if (g != null && engine.layers.getOrNull(i + 1)?.group?.id != g.id) {
+                    Row(Modifier.fillMaxWidth().clickable { act { select(i) } }, verticalAlignment = Alignment.CenterVertically) {
+                        Checkbox(g.visible, { act { select(i); changeGroup { it.copy(visible = !it.visible) } } })
+                        Text("▾ " + g.name, color = MaterialTheme.colorScheme.primary)
+                    }
+                }
+                Row(Modifier.padding(start = if (g != null) 20.dp else 0.dp).fillMaxWidth()
                     .background(if (i == engine.active) MaterialTheme.colorScheme.primary.copy(alpha = 0.22f) else Color.Transparent)
                     .clickable { act { select(i) } }, verticalAlignment = Alignment.CenterVertically) {
                     Checkbox(l.visible, { act { select(i); change { it.copy(visible = !it.visible) } } })
@@ -42,11 +49,12 @@ fun LayerPanel(studio: StudioViewModel, modifier: Modifier) {
                 TextButton({ act { deleteLayer() } }, enabled = engine.layers.size > 1 && !layer.locked) { Text("Delete") }
             }
             Buttons {
-                TextButton({ act { moveLayer(1) } }, enabled = engine.active < engine.layers.lastIndex) { Text("Up") }
-                TextButton({ act { moveLayer(-1) } }, enabled = engine.active > 0) { Text("Down") }
+                TextButton({ act { moveLayer(1) } }, enabled = engine.active < engine.layers.lastIndex || layer.group != null) { Text("Up") }
+                TextButton({ act { moveLayer(-1) } }, enabled = engine.active > 0 || layer.group != null) { Text("Down") }
                 TextButton({ act { mergeDown() } }, enabled = engine.canMerge) { Text("Merge") }
                 TextButton({ renaming = layer.name }) { Text("Rename") }
             }
+            GroupControls(studio)
             Buttons {
                 FilterChip(layer.locked, { act { change { it.copy(locked = !it.locked) } } }, { Text("Lock") })
                 FilterChip(layer.alphaLock, { act { change { it.copy(alphaLock = !it.alphaLock) } } }, { Text("Alpha") })

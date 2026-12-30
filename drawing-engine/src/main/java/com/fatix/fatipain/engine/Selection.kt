@@ -24,7 +24,7 @@ class Floating(val image: Bitmap, val hole: Map<Point, Bitmap>, private val cx: 
 
 fun DrawingEngine.lift(points: List<PointF>): Boolean {
     val layer = layers[active]
-    if (points.size < 3 || layer.locked || !layer.visible || layer.alphaLock) return false
+    if (points.size < 3 || layer.locked || !layer.shown || layer.alphaLock) return false
     val path = Path()
     points.forEachIndexed { i, p -> if (i == 0) path.moveTo(p.x, p.y) else path.lineTo(p.x, p.y) }
     path.close()
@@ -69,7 +69,7 @@ fun DrawingEngine.applyFloating() {
         map[key] = tile
     }
     val label = f.label ?: return change { it.copy(tiles = map) }
-    val layer = Layer(layers.maxOf { it.id } + 1, label, map)
+    val layer = Layer(layers.maxOf { it.id } + 1, label, map, group = layers[active].group)
     commit(layers.toMutableList().apply { add(active + 1, layer) }, active + 1)
 }
 
