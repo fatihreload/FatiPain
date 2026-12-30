@@ -23,7 +23,7 @@ fun LayerPanel(studio: StudioViewModel, modifier: Modifier) {
     var menu by remember { mutableStateOf(false) }
     fun act(f: DrawingEngine.() -> Unit) { engine.f(); studio.frame.intValue++ }
 
-    Surface(modifier.width(290.dp), MaterialTheme.shapes.extraLarge, MaterialTheme.colorScheme.surface.copy(alpha = 0.93f)) {
+    Surface(modifier.width(290.dp), MaterialTheme.shapes.extraLarge, MaterialTheme.colorScheme.surface.copy(alpha = 0.97f), MaterialTheme.colorScheme.onSurface) {
         Column(Modifier.heightIn(max = 430.dp).verticalScroll(rememberScrollState()).padding(10.dp)) {
             studio.revision
             engine.layers.indices.reversed().forEach { i ->

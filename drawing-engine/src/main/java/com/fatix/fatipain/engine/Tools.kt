@@ -46,12 +46,10 @@ fun DrawingEngine.gradient(x0: Float, y0: Float, x1: Float, y1: Float, color: In
     return map
 }
 
-/** Flood fill bounded by the active layer's own pixels. */
-fun DrawingEngine.fill(x: Int, y: Int, color: Int, tolerance: Int = 40): Map<Point, Bitmap>? {
-    if (!editable() || !smallEnough()) return null
+/** Pixels of the active layer matching the tapped colour, and the flooded or global mask. */
+private fun DrawingEngine.region(x: Int, y: Int, tolerance: Int, connected: Boolean): Pair<IntArray, BooleanArray> {
     val w = width
     val h = height
-    if (x !in 0 until w || y !in 0 until h) return layers[active].tiles
     val image = Bitmap.createBitmap(w, h, Bitmap.Config.ARGB_8888)
     val canvas = Canvas(image)
     layers[active].tiles.forEach { (k, t) ->
@@ -65,6 +63,10 @@ fun DrawingEngine.fill(x: Int, y: Int, color: Int, tolerance: Int = 40): Map<Poi
         if (mask[p]) return false
         val c = pixels[p]
         return (0..24 step 8).all { abs((c ushr it and 255) - (seed ushr it and 255)) <= tolerance }
+    }
+    if (!connected) {
+        for (p in pixels.indices) if (match(p)) mask[p] = true
+        return pixels to mask
     }
     val queue = ArrayDeque<Int>()
     queue.add(y * w + x)
@@ -82,6 +84,16 @@ fun DrawingEngine.fill(x: Int, y: Int, color: Int, tolerance: Int = 40): Map<Poi
             i++
         }
     }
+    return pixels to mask
+}
+
+/** Flood fill bounded by the active layer's own pixels. */
+fun DrawingEngine.fill(x: Int, y: Int, color: Int, tolerance: Int = 40): Map<Point, Bitmap>? {
+    if (!editable() || !smallEnough()) return null
+    val w = width
+    val h = height
+    if (x !in 0 until w || y !in 0 until h) return layers[active].tiles
+    val mask = region(x, y, tolerance, true).second
     // Grow by 1 px to cover anti-aliased edges.
     fun on(px: Int, py: Int) = px in 0 until w && py in 0 until h && mask[py * w + px]
     val map = HashMap(layers[active].tiles)
@@ -98,6 +110,48 @@ fun DrawingEngine.fill(x: Int, y: Int, color: Int, tolerance: Int = 40): Map<Poi
         if (any) composite(map, Point(i, j), Bitmap.createBitmap(buffer, SIDE, SIDE, Bitmap.Config.ARGB_8888))
     }
     return map
+}
+
+/** Lifts the matching pixels as a floating selection. */
+fun DrawingEngine.selectColor(x: Int, y: Int, connected: Boolean, tolerance: Int = 40): Floating? {
+    if (!editable() || !smallEnough() || layers[active].alphaLock) return null
+    val w = width
+    val h = height
+    if (x !in 0 until w || y !in 0 until h) return null
+    val (pixels, mask) = region(x, y, tolerance, connected)
+    var left = w
+    var top = h
+    var right = -1
+    var bottom = -1
+    for (p in mask.indices) if (mask[p]) {
+        left = minOf(left, p % w); right = maxOf(right, p % w)
+        top = minOf(top, p / w); bottom = maxOf(bottom, p / w)
+    }
+    if (right < 0) return null
+    val bw = right - left + 1
+    val bh = bottom - top + 1
+    val cut = IntArray(bw * bh) { val p = (top + it / bw) * w + left + it % bw; if (mask[p]) pixels[p] else 0 }
+    val hole = HashMap(layers[active].tiles)
+    val buffer = IntArray(SIDE * SIDE)
+    for ((key, tile) in layers[active].tiles) {
+        tile.getPixels(buffer, 0, SIDE, 0, 0, SIDE, SIDE)
+        for (n in buffer.indices) {
+            val px = key.x * TILE + n % SIDE - 1
+            val py = key.y * TILE + n / SIDE - 1
+            if (px in 0 until w && py in 0 until h && mask[py * w + px]) buffer[n] = 0
+        }
+        hole[key] = Bitmap.createBitmap(buffer, SIDE, SIDE, Bitmap.Config.ARGB_8888).copy(Bitmap.Config.ARGB_8888, true)
+    }
+    return Floating(Bitmap.createBitmap(cut, bw, bh, Bitmap.Config.ARGB_8888), hole, left + bw / 2f, top + bh / 2f)
+}
+
+/** The active layer's tiles run through a colour matrix. Alpha is unchanged. */
+fun DrawingEngine.filtered(matrix: ColorMatrix): Map<Point, Bitmap>? {
+    if (!editable()) return null
+    val paint = Paint().apply { colorFilter = ColorMatrixColorFilter(matrix) }
+    return layers[active].tiles.mapValues { (_, t) ->
+        Bitmap.createBitmap(SIDE, SIDE, Bitmap.Config.ARGB_8888).also { Canvas(it).drawBitmap(t, 0f, 0f, paint) }
+    }
 }
 
 fun DrawingEngine.flip(horizontal: Boolean) {

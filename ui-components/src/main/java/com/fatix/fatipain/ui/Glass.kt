@@ -25,6 +25,7 @@ fun GlassBar(modifier: Modifier = Modifier, content: @Composable RowScope.() -> 
     Surface(
         modifier = modifier,
         shape = shape,
+        contentColor = MaterialTheme.colorScheme.onSurface,
         color = MaterialTheme.colorScheme.surface.copy(alpha = 0.78f),
         border = BorderStroke(1.dp, Brush.verticalGradient(listOf(Color.White.copy(0.6f), Color.White.copy(0.08f))))
     ) {

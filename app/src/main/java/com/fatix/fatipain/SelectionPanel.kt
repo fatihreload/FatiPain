@@ -15,7 +15,7 @@ fun SelectionPanel(studio: StudioViewModel) {
     studio.frame.intValue // values live in the engine
     val f = engine.floating ?: return
     fun redraw(action: () -> Unit) { action(); studio.frame.intValue++ }
-    Surface(shape = MaterialTheme.shapes.extraLarge, color = MaterialTheme.colorScheme.surface.copy(alpha = 0.9f)) {
+    Surface(shape = MaterialTheme.shapes.extraLarge, color = MaterialTheme.colorScheme.surface.copy(alpha = 0.95f), contentColor = MaterialTheme.colorScheme.onSurface) {
         Column(Modifier.padding(horizontal = 16.dp, vertical = 8.dp)) {
             studio.frame.intValue
             Text("Drag the canvas to move. Size ${(f.scale * 100).roundToInt()}%")

@@ -20,7 +20,7 @@ private val swatches = listOf(0xFF1B1B1F, 0xFFFFFFFF, 0xFF8D8D93, 0xFFE53935, 0x
 fun BrushPanel(studio: StudioViewModel) {
     var open by remember { mutableStateOf(false) }
     val b = studio.brush
-    if (open) Surface(shape = MaterialTheme.shapes.extraLarge, color = MaterialTheme.colorScheme.surface.copy(alpha = 0.9f)) {
+    if (open) Surface(shape = MaterialTheme.shapes.extraLarge, color = MaterialTheme.colorScheme.surface.copy(alpha = 0.95f), contentColor = MaterialTheme.colorScheme.onSurface) {
         Column(Modifier.widthIn(max = 420.dp).heightIn(max = 300.dp).verticalScroll(rememberScrollState()).padding(16.dp)) {
             Setting("Size ${b.size.roundToInt()} px", b.size, 1f..300f) { studio.brush = b.copy(size = it) }
             Setting("Opacity ${percent(b.opacity)}", b.opacity, 0.05f..1f) { studio.brush = b.copy(opacity = it) }

@@ -11,6 +11,7 @@ import kotlin.math.roundToInt
 
 @Composable
 fun ToolDialogs(studio: StudioViewModel) {
+    ExtraDialogs(studio)
     studio.textAt?.let { at ->
         var text by remember { mutableStateOf("") }
         var size by remember { mutableFloatStateOf(96f) }

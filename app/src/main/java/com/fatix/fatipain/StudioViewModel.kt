@@ -12,7 +12,7 @@ import com.fatix.fatipain.canvas.Preview
 import com.fatix.fatipain.canvas.Viewport
 import com.fatix.fatipain.engine.*
 
-enum class Tool { Brush, Eyedropper, Fill, Gradient, Select, Lasso, Text, Crop, Line, Box, Circle }
+enum class Tool { Brush, Eyedropper, Fill, Gradient, Select, Lasso, Text, Crop, Line, Box, Circle, Wand, SameColor }
 
 class StudioViewModel(app: Application) : AndroidViewModel(app) {
     val viewport = Viewport()
@@ -42,6 +42,8 @@ class StudioViewModel(app: Application) : AndroidViewModel(app) {
         }
         return when (tool) {
             Tool.Brush -> null
+            Tool.Wand -> { _, e -> select(e, true) }
+            Tool.SameColor -> { _, e -> select(e, false) }
             Tool.Line -> { a, b -> shape(listOf(a, b)) }
             Tool.Box -> { a, b -> shape(listOf(a, Offset(b.x, a.y), b, Offset(a.x, b.y), a)) }
             Tool.Circle -> { a, b ->
@@ -97,6 +99,24 @@ class StudioViewModel(app: Application) : AndroidViewModel(app) {
         engine.begin(brush.copy(stabilizer = 0f), color.toInt())
         points.forEach { engine.point(it.x, it.y, 1f) }
         engine.end()
+    }
+
+    var dialog by mutableStateOf("")
+
+    private fun select(at: Offset, connected: Boolean) {
+        job {
+            val found = withContext(Dispatchers.Default) { engine.selectColor(at.x.toInt(), at.y.toInt(), connected) }
+            engine.floating = found
+            message = if (found == null) "Nothing selected: tap inside a canvas of up to 16 MP, on an editable layer" else null
+        }
+    }
+
+    fun adjust(matrix: android.graphics.ColorMatrix) {
+        job {
+            val result = withContext(Dispatchers.Default) { engine.filtered(matrix) }
+            if (result == null) message = "Layer is locked or hidden"
+            else engine.change { it.copy(tiles = result) }
+        }
     }
 
     private fun lift(points: List<Offset>) {

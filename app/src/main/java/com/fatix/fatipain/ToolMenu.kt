@@ -53,25 +53,46 @@ fun ToolMenu(studio: StudioViewModel, modifier: Modifier, newCanvas: () -> Unit,
         "Panduan" to listOf(
             guide("Penggaris", Guide.Ruler, "M2 16L16 2L22 8L8 22Z"),
             guide("1 Titik", Guide.OnePoint, "M12 3L22 21H2ZM12 10L8 18H16Z"),
-            guide("2 Titik", Guide.TwoPoint, "M2 12L12 3L22 12L12 21ZM6 12L12 17L18 12L12 7Z")),
+            guide("2 Titik", Guide.TwoPoint, "M2 12L12 3L22 12L12 21ZM6 12L12 17L18 12L12 7Z"),
+            guide("3 Titik", Guide.ThreePoint, "M12 2L22 8V18L12 22L2 18V8ZM12 7L7 10V15L12 18L17 15V10Z"),
+            guide("Isometrik", Guide.Isometric, "M12 2L21 7V17L12 22L3 17V7ZM12 5L6 8L12 11L18 8Z"),
+            guide("Elips", Guide.Ellipse, "M12 6C26 6 26 18 12 18C-2 18 -2 6 12 6ZM12 9C3 9 3 15 12 15C21 15 21 9 12 9Z"),
+            Item("Kisi", "M7 2H9V7H15V2H17V7H22V9H17V15H22V17H17V22H15V17H9V22H7V17H2V15H7V9H2V7H7ZM9 9V15H15V9Z", view.grid) { view.grid = !view.grid }),
         "Kamera" to listOf(
             Item("Pas", "M3 3H10V6H6V10H3ZM14 14H21V21H14V18H18Z") { view.fit() },
             Item("Kunci", "M6 10V7A6 6 0 0 1 18 7V10H20V22H4V10ZM9 10H15V7A3 3 0 0 0 9 7Z", view.locked) { view.locked = !view.locked })
     ) else listOf(
         "Pilih" to listOf(
             tool("Lasso", Tool.Lasso, "M12 3C25 3 25 17 12 17L7 22L8 16C-2 13 1 3 12 3ZM12 6C3 6 3 14 12 14C21 14 21 6 12 6Z"),
+            tool("Tongkat", Tool.Wand, "M3 19L14 8L17 11L6 22ZM17 2L18 5L21 6L18 7L17 10L16 7L13 6L16 5Z"),
+            tool("Warna", Tool.SameColor, "M12 2C18 9 20 12 20 15A8 7 0 0 1 4 15C4 12 6 9 12 2Z"),
             tool("Persegi", Tool.Select, "M3 3H9V5H5V9H3ZM15 3H21V9H19V5H15ZM3 15H5V19H9V21H3ZM19 15H21V21H15V19H19Z")),
         "Ubah" to listOf(
             Item("Balik H", "M11 2H13V22H11ZM9 6V18L2 18ZM15 6L22 18H15Z") { studio.engine.flip(true); studio.frame.intValue++ },
             Item("Balik V", "M2 11H22V13H2ZM6 9H18L18 2ZM6 15H18L6 22Z") { studio.engine.flip(false); studio.frame.intValue++ }),
+        "Warna" to listOf(
+            Item("Sesuaikan", "M3 5H21V7H3ZM3 11H21V13H3ZM3 17H21V19H3ZM7 3H10V9H7ZM14 9H17V15H14Z") { close(); studio.dialog = "adjust" },
+            Item("Abu-abu", "M12 2A10 10 0 1 0 12.1 2ZM12 5A7 7 0 0 1 12 19Z") { close(); studio.adjust(android.graphics.ColorMatrix().apply { setSaturation(0f) }) },
+            Item("Negatif", "M3 3H21V21H3ZM5 19L19 5V19Z") {
+                close()
+                studio.adjust(android.graphics.ColorMatrix(floatArrayOf(-1f, 0f, 0f, 0f, 255f, 0f, -1f, 0f, 0f, 255f, 0f, 0f, -1f, 0f, 255f, 0f, 0f, 0f, 1f, 0f)))
+            },
+            Item("Sepia", "M4 4H20V20H4ZM7 17H17L13 11L11 14L10 13Z") {
+                close()
+                studio.adjust(android.graphics.ColorMatrix().apply {
+                    setSaturation(0f)
+                    postConcat(android.graphics.ColorMatrix().apply { setScale(1f, 0.87f, 0.68f, 1f) })
+                })
+            }),
         "Kanvas" to listOf(
+            Item("Ukuran", "M3 3H11V5H7L12 10L10 12L5 7V11H3ZM21 21H13V19H17L12 14L14 12L19 17V13H21Z") { close(); studio.dialog = "size" },
             tool("Potong", Tool.Crop, "M6 2H8V16H22V18H18V22H16V18H6V8H2V6H6ZM10 6H18V14H16V8H10Z"),
             Item("Baru", "M10 3H14V10H21V14H14V21H10V14H3V10H10Z") { close(); newCanvas() },
             Item("Kertas", "M5 2H15L20 7V22H5Z") { view.paper = Paper.entries[(view.paper.ordinal + 1) % Paper.entries.size] },
             Item("Tema", "M14 3C4 3 1 17 11 21C16 23 21 20 22 16C13 18 8 9 14 3Z") { studio.dark = !studio.dark })
     )
 
-    Surface(modifier.width(310.dp), RoundedCornerShape(20.dp), MaterialTheme.colorScheme.surface.copy(alpha = 0.96f)) {
+    Surface(modifier.width(310.dp), RoundedCornerShape(20.dp), MaterialTheme.colorScheme.surface, MaterialTheme.colorScheme.onSurface) {
         Column(Modifier.heightIn(max = 520.dp)) {
             TabRow(if (edit) 1 else 0) {
                 Tab(!edit, { edit = false }, text = { Text("Buat") })
