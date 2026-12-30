@@ -43,7 +43,7 @@ private val presets = listOf(
 }
 
 /** A real stroke painted by the engine: a wave, light at both ends. */
-private fun sample(brush: Brush, color: Int): Bitmap {
+internal fun sample(brush: Brush, color: Int): Bitmap {
     val engine = DrawingEngine()
     engine.reset(360, 100)
     engine.begin(brush.copy(size = (brush.size * 0.6f).coerceIn(3f, 46f), stabilizer = 0f), color)
@@ -60,11 +60,14 @@ fun BrushLibrary(studio: StudioViewModel) {
     val prefs = LocalContext.current.getSharedPreferences("brushes", Context.MODE_PRIVATE)
     var favorites by remember { mutableStateOf(prefs.getStringSet("favorites", emptySet())!!.toSet()) }
     var group by remember { mutableStateOf("Pensil") }
-    Row(Modifier.horizontalScroll(rememberScrollState())) {
+    TextButton({ studio.dialog = "brush" }) { Text("⚙ Editor kuas") }
+    Row {
+    Column(Modifier.width(104.dp)) {
         (listOf("Favorit") + presets.map { it.group }.distinct()).forEach {
-            FilterChip(group == it, { group = it }, { Text(it) }, Modifier.padding(end = 4.dp))
+            FilterChip(group == it, { group = it }, { Text(it) })
         }
     }
+    Column(Modifier.weight(1f)) {
     presets.filter { if (group == "Favorit") it.name in favorites else it.group == group }.forEach { p ->
         val ink = MaterialTheme.colorScheme.onSurface
         val chosen = if (studio.brush == p.brush) MaterialTheme.colorScheme.primary.copy(alpha = 0.25f) else Color.Transparent
@@ -73,15 +76,19 @@ fun BrushLibrary(studio: StudioViewModel) {
             studio.brush = p.brush
             studio.tool = Tool.Brush
         }, verticalAlignment = Alignment.CenterVertically) {
-            Text(p.name, Modifier.weight(1f))
+            Column(Modifier.weight(1f)) {
+            Text(p.name, style = MaterialTheme.typography.labelSmall)
             val color = ink.toArgb()
             val picture = remember(p.name, color) { sample(p.brush, color).asImageBitmap() }
-            Image(picture, p.name, Modifier.width(144.dp).height(40.dp))
+            Image(picture, p.name, Modifier.fillMaxWidth().height(36.dp))
+            }
             TextButton({
                 favorites = if (p.name in favorites) favorites - p.name else favorites + p.name
                 prefs.edit().putStringSet("favorites", favorites).apply()
             }) { Text(if (p.name in favorites) "♥" else "♡") }
         }
+    }
+    }
     }
     HorizontalDivider()
 }

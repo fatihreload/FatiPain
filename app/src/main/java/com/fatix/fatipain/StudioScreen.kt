@@ -57,9 +57,9 @@ fun StudioScreen(studio: StudioViewModel) {
         ) {
             studio.message?.let { Text(it, color = MaterialTheme.colorScheme.error) }
             val adjusting = studio.dialog == "adjust" || studio.dialog == "curve"
-            if (studio.tool == Tool.Symmetry) SymmetryBar(studio) else if (adjusting) AdjustPanel(studio) else if (selecting) SelectionPanel(studio) else if (ui && panel == "brush") BrushPanel(studio)
-            if (ui && studio.tool == Tool.Brush && studio.type == BrushType.Eraser && panel != "brush") EraserBar(studio)
-            if (adjusting) Unit else if (ui) GlassBar {
+            if (studio.dialog == "brush") BrushEditor(studio) else if (studio.tool == Tool.Symmetry) SymmetryBar(studio) else if (adjusting) AdjustPanel(studio) else if (selecting) SelectionPanel(studio) else if (ui && panel == "brush") BrushPanel(studio)
+            if (ui && studio.tool == Tool.Brush && studio.type == BrushType.Eraser && panel != "brush" && studio.dialog != "brush") EraserBar(studio)
+            if (adjusting || studio.dialog == "brush") Unit else if (ui) GlassBar {
                 IconAction(StudioIcons.Brush, studio.type.label) { studio.tool = Tool.Brush; toggle("brush") }
                 IconAction(StudioIcons.Eraser, if (studio.type == BrushType.Eraser) "Aktif" else "Hapus") {
                     studio.tool = Tool.Brush
