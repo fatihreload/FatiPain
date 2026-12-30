@@ -101,6 +101,8 @@ fun ToolMenu(studio: StudioViewModel, modifier: Modifier, newCanvas: () -> Unit,
             tool("Persegi", Tool.Select, "M3 3H9V5H5V9H3ZM15 3H21V9H19V5H15ZM3 15H5V19H9V21H3ZM19 15H21V21H15V19H19Z")),
         "Ubah" to listOf(
             Item("Dasar", "M12 2L16 7H8ZM12 22L8 17H16ZM2 12L7 8V16ZM22 12L17 16V8Z") { close(); studio.liftAll(false) },
+            Item("Jangkar", "M3 3H9V5H5V9H3ZM15 3H21V9H19V5H15ZM3 15H5V19H9V21H3ZM19 15H21V21H15V19H19ZM12 9A3 3 0 1 0 12.1 9Z") { close(); studio.liftAll(false, anchor = true) },
+            Item("Lengkungkan", "M3 4C9 8 15 2 21 4C18 10 19 15 21 21C15 18 9 18 3 21C6 14 6 10 3 4Z") { close(); studio.liftAll(false, warp = true) },
             Item("Distorsikan", "M3 20L8 5L21 3V20Z") { close(); studio.liftAll(true) },
             Item("Balik H", "M11 2H13V22H11ZM9 6V18L2 18ZM15 6L22 18H15Z") { studio.engine.flip(true); studio.frame.intValue++ },
             Item("Balik V", "M2 11H22V13H2ZM6 9H18L18 2ZM6 15H18L6 22Z") { studio.engine.flip(false); studio.frame.intValue++ }),
@@ -124,6 +126,13 @@ fun ToolMenu(studio: StudioViewModel, modifier: Modifier, newCanvas: () -> Unit,
                 })
             }),
         "Pola" to listOf(
+            Item("Simetri", "M12 2A3 3 0 1 0 12.1 2ZM5 9A3 3 0 1 0 5.1 9ZM19 9A3 3 0 1 0 19.1 9ZM8 16A3 3 0 1 0 8.1 16ZM16 16A3 3 0 1 0 16.1 16Z", studio.tool == Tool.Symmetry) {
+                studio.tool = Tool.Symmetry
+                view.vertices.clear()
+                view.vertices.add(androidx.compose.ui.geometry.Offset(w / 2, h / 2))
+                studio.message = "Ketuk untuk memindahkan titik pusat, lalu tekan ✓"
+                close()
+            },
             Item("Petak", "M3 3H11V11H3ZM13 3H21V11H13ZM3 13H11V21H3ZM13 13H21V21H13Z", studio.engine.tiled) {
                 studio.engine.tiled = !studio.engine.tiled
                 studio.message = if (studio.engine.tiled) "Mode petak aktif: goresan menyambung di tepi kanvas" else null

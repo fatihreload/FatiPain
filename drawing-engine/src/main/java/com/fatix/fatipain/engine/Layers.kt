@@ -38,7 +38,7 @@ fun DrawingEngine.render(c: Canvas, filter: Boolean, isolate: Boolean) {
         val f = floating
         if (i == active && f != null) {
             c.tiles(if (f.keep) l.tiles else f.hole, plain, target)
-            c.drawBitmap(f.image, f.matrix(), plain)
+            f.draw(c, plain)
         } else if (i != active || current == null) {
             val look = preview?.takeIf { i == active && it.first === l.tiles }?.second ?: l.tiles
             c.tiles(look, plain, target)

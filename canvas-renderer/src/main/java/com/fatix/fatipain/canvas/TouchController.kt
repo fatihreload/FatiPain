@@ -38,7 +38,7 @@ class TouchController(private val viewport: Viewport, private val engine: Drawin
                     val eraserEnd = type == MotionEvent.TOOL_TYPE_ERASER
                     moving = engine.floating != null && !eraserEnd
                     val start = viewport.toDocument(Offset(e.getX(i), e.getY(i)))
-                    corner = engine.floating?.takeIf { it.distort }?.corners()?.let { q ->
+                    corner = engine.floating?.takeIf { it.handles }?.corners()?.let { q ->
                         (0..3).firstOrNull { (Offset(q[2 * it], q[2 * it + 1]) - start).getDistance() <= 70f / viewport.scale }
                     } ?: -1
                     from = viewport.toDocument(Offset(e.getX(i), e.getY(i)))
@@ -82,7 +82,13 @@ class TouchController(private val viewport: Viewport, private val engine: Drawin
         val p = viewport.toDocument(Offset(e.getX(i), e.getY(i)))
         if (grab >= 0) viewport.guides.move(grab, p)
         else if (moving) engine.floating?.let {
-            if (corner >= 0) { it.pull[2 * corner] += p.x - to.x; it.pull[2 * corner + 1] += p.y - to.y }
+            if (it.anchor && corner >= 0) {
+                val c = it.center()
+                val pivot = Offset(c.x, c.y)
+                val before = (to - pivot).getDistance()
+                if (before > 1f) it.scale = (it.scale * (p - pivot).getDistance() / before).coerceIn(0.05f, 20f)
+            }
+            else if (corner >= 0) { it.pull[2 * corner] += p.x - to.x; it.pull[2 * corner + 1] += p.y - to.y }
             else { it.dx += p.x - to.x; it.dy += p.y - to.y }
         }
         else if (pending != null) viewport.trace.add(p)

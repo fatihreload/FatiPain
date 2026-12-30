@@ -12,7 +12,7 @@ import com.fatix.fatipain.canvas.Preview
 import com.fatix.fatipain.canvas.Viewport
 import com.fatix.fatipain.engine.*
 
-enum class Tool { Brush, Eyedropper, Fill, Gradient, Select, Lasso, Text, Crop, Line, Box, Circle, Wand, SameColor, Polygon, Arc, Pattern, SelectEllipse, SelectBrush, Straighten, Path, SelectPath }
+enum class Tool { Brush, Eyedropper, Fill, Gradient, Select, Lasso, Text, Crop, Line, Box, Circle, Wand, SameColor, Polygon, Arc, Pattern, SelectEllipse, SelectBrush, Straighten, Path, SelectPath, Symmetry }
 
 class StudioViewModel(app: Application) : AndroidViewModel(app) {
     val viewport = Viewport()
@@ -61,6 +61,11 @@ class StudioViewModel(app: Application) : AndroidViewModel(app) {
                     points.clear()
                     frame.intValue++
                 } else points.add(e)
+                Unit
+            }
+            Tool.Symmetry -> { _, e ->
+                viewport.vertices.clear()
+                viewport.vertices.add(e)
                 Unit
             }
             Tool.Arc -> { a, b ->
@@ -215,11 +220,15 @@ class StudioViewModel(app: Application) : AndroidViewModel(app) {
     var patternSize by mutableIntStateOf(24)
     var navigator by mutableStateOf(false)
 
-    fun liftAll(distort: Boolean) {
+    fun liftAll(distort: Boolean, warp: Boolean = false, anchor: Boolean = false) {
         val w = viewport.document.width.toFloat()
         val h = viewport.document.height.toFloat()
         lift(listOf(Offset.Zero, Offset(w, 0f), Offset(w, h), Offset(0f, h)))
-        engine.floating?.distort = distort
+        engine.floating?.let {
+            it.distort = distort
+            it.warp = warp
+            it.anchor = anchor
+        }
         frame.intValue++
     }
 

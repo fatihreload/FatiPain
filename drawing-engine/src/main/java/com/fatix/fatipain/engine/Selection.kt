@@ -15,10 +15,47 @@ class Floating(val image: Bitmap, val hole: Map<Point, Bitmap>, private val cx: 
     var label: String? = null
 
     var distort = false
+    /** Corner drags curve the edges. */
+    var warp = false
+    /** Corner drags resize about the centre. */
+    var anchor = false
+    val handles get() = distort || warp || anchor
+
+    fun center() = PointF(cx + dx, cy + dy)
+
+    fun draw(canvas: Canvas, paint: Paint) {
+        if (warp) canvas.drawBitmapMesh(image, MESH, MESH, mesh(), 0, null, 0, paint)
+        else canvas.drawBitmap(image, matrix(), paint)
+    }
+
+    /** Bicubic patch: only the four corner control points move, so the edges bend. */
+    fun mesh(): FloatArray {
+        val out = FloatArray((MESH + 1) * (MESH + 1) * 2)
+        var i = 0
+        for (row in 0..MESH) for (col in 0..MESH) {
+            out[i++] = image.width * col / MESH.toFloat()
+            out[i++] = image.height * row / MESH.toFloat()
+        }
+        affine().mapPoints(out)
+        i = 0
+        for (row in 0..MESH) for (col in 0..MESH) {
+            val u = col / MESH.toFloat()
+            val v = row / MESH.toFloat()
+            val l = (1 - u) * (1 - u) * (1 - u)
+            val r = u * u * u
+            val t = (1 - v) * (1 - v) * (1 - v)
+            val b = v * v * v
+            out[i++] += pull[0] * l * t + pull[2] * r * t + pull[4] * r * b + pull[6] * l * b
+            out[i++] += pull[1] * l * t + pull[3] * r * t + pull[5] * r * b + pull[7] * l * b
+        }
+        return out
+    }
     /** Extra x, y movement of each corner, clockwise from top left. */
     val pull = FloatArray(8)
 
     private fun source() = image.run { floatArrayOf(0f, 0f, width.toFloat(), 0f, width.toFloat(), height.toFloat(), 0f, height.toFloat()) }
+
+    private val MESH get() = 24
 
     private fun affine() = Matrix().also {
         it.postTranslate(-image.width / 2f, -image.height / 2f)
@@ -83,13 +120,18 @@ fun DrawingEngine.applyFloating() {
     val matrix = f.matrix()
     val bounds = RectF(0f, 0f, f.image.width.toFloat(), f.image.height.toFloat())
     matrix.mapRect(bounds)
+    if (f.warp) {
+        val m = f.mesh()
+        bounds.set(m[0], m[1], m[0], m[1])
+        for (i in m.indices step 2) bounds.union(m[i], m[i + 1])
+    }
     val paint = Paint(Paint.FILTER_BITMAP_FLAG)
     val columns = max(0, floor((bounds.left - 1) / TILE).toInt())..min((width - 1) / TILE, floor((bounds.right + 1) / TILE).toInt())
     val rows = max(0, floor((bounds.top - 1) / TILE).toInt())..min((height - 1) / TILE, floor((bounds.bottom + 1) / TILE).toInt())
     for (i in columns) for (j in rows) {
         val key = Point(i, j)
         val tile = map[key]?.copy(Bitmap.Config.ARGB_8888, true) ?: Bitmap.createBitmap(SIDE, SIDE, Bitmap.Config.ARGB_8888)
-        Canvas(tile).apply { translate(1f - i * TILE, 1f - j * TILE); drawBitmap(f.image, matrix, paint) }
+        Canvas(tile).apply { translate(1f - i * TILE, 1f - j * TILE); f.draw(this, paint) }
         map[key] = tile
     }
     val label = f.label ?: return change { it.copy(tiles = map) }
@@ -131,4 +173,34 @@ fun DrawingEngine.straighten(degrees: Float) {
         }
         layer.copy(tiles = map)
     })
+}
+
+/** Redraws the active layer as [count] copies turned around (cx, cy), spread over [fan] of a full turn. */
+fun DrawingEngine.radialCopy(cx: Float, cy: Float, count: Int, fan: Float, mirror: Boolean) {
+    val layer = layers[active]
+    if (layer.locked || !layer.shown || layer.alphaLock || layer.tiles.isEmpty()) return
+    val paint = Paint(Paint.FILTER_BITMAP_FLAG)
+    val map = HashMap<Point, Bitmap>()
+    for (n in 0 until count) {
+        val matrix = Matrix().apply {
+            if (mirror && n % 2 == 1) postScale(-1f, 1f, cx, cy)
+            postRotate(n * 360f * fan / count, cx, cy)
+        }
+        layer.tiles.forEach { (k, t) ->
+            val x = k.x * TILE
+            val y = k.y * TILE
+            val box = RectF(x.toFloat(), y.toFloat(), x + TILE.toFloat(), y + TILE.toFloat())
+            matrix.mapRect(box)
+            for (i in max(0, floor((box.left - 1) / TILE).toInt())..min((width - 1) / TILE, floor((box.right + 1) / TILE).toInt()))
+                for (j in max(0, floor((box.top - 1) / TILE).toInt())..min((height - 1) / TILE, floor((box.bottom + 1) / TILE).toInt())) {
+                    val tile = map.getOrPut(Point(i, j)) { Bitmap.createBitmap(SIDE, SIDE, Bitmap.Config.ARGB_8888) }
+                    Canvas(tile).apply {
+                        translate(1f - i * TILE, 1f - j * TILE)
+                        concat(matrix)
+                        drawBitmap(t, Rect(1, 1, TILE + 1, TILE + 1), Rect(x, y, x + TILE, y + TILE), paint)
+                    }
+                }
+        }
+    }
+    change { it.copy(tiles = map) }
 }

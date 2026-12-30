@@ -89,7 +89,7 @@ fun DrawingSurface(
                 drawCircle(teal, 10f / viewport.scale, p)
                 if (k > 0) drawLine(teal, corners[k - 1], p, 3f / viewport.scale)
             }
-            engine.floating?.takeIf { it.distort }?.corners()?.let { q ->
+            engine.floating?.takeIf { it.handles }?.corners()?.let { q ->
                 for (k in 0..3) drawCircle(teal, 18f / viewport.scale, Offset(q[2 * k], q[2 * k + 1]))
             }
             drawGuides(viewport.guides, maxOf(w, h), 2f / viewport.scale)
