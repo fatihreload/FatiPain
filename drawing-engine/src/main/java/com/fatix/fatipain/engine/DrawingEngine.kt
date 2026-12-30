@@ -17,6 +17,8 @@ class DrawingEngine {
     var radial = false
     var floating: Floating? = null
     var mirrorY = false
+    var kaleido = false
+    var tiled = false
     var layers = listOf(Layer(1, "Layer 1")); private set
     var active = 0; private set
     val stroke = HashMap<Point, Bitmap>()
@@ -149,12 +151,22 @@ class DrawingEngine {
         if (b.type.retouch && b.type != BrushType.Eraser) { retouchDab(b, cx, cy); return }
         if (b.wet > 0f && b.type != BrushType.Eraser) pickUp(b, cx, cy)
         stampOne(b, cx, cy, p, angle)
+        // Seamless tile: whatever crosses one edge comes back on the opposite one.
+        if (tiled) for (i in -1..1) for (j in -1..1)
+            if (i != 0 || j != 0) stampOne(b, cx + i * width, cy + j * height, p, angle)
         if (radial) for (k in 1..5) {
             val turn = k * Math.PI / 3
             val dx = cx - width / 2f
             val dy = cy - height / 2f
             stampOne(b, width / 2f + (dx * cos(turn) - dy * sin(turn)).toFloat(),
                 height / 2f + (dx * sin(turn) + dy * cos(turn)).toFloat(), p, angle + k * 60)
+        }
+        if (kaleido) for (k in 0..5) {
+            val turn = k * Math.PI / 3
+            val dx = width / 2f - cx
+            val dy = cy - height / 2f
+            stampOne(b, width / 2f + (dx * cos(turn) - dy * sin(turn)).toFloat(),
+                height / 2f + (dx * sin(turn) + dy * cos(turn)).toFloat(), p, 180 - angle + k * 60)
         }
         if (mirrorX) stampOne(b, width - cx, cy, p, 180 - angle)
         if (mirrorY) stampOne(b, cx, height - cy, p, -angle)

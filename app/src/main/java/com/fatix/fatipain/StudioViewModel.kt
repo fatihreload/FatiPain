@@ -12,7 +12,7 @@ import com.fatix.fatipain.canvas.Preview
 import com.fatix.fatipain.canvas.Viewport
 import com.fatix.fatipain.engine.*
 
-enum class Tool { Brush, Eyedropper, Fill, Gradient, Select, Lasso, Text, Crop, Line, Box, Circle, Wand, SameColor, Polygon, Arc, Pattern }
+enum class Tool { Brush, Eyedropper, Fill, Gradient, Select, Lasso, Text, Crop, Line, Box, Circle, Wand, SameColor, Polygon, Arc, Pattern, SelectEllipse, SelectBrush, Straighten }
 
 class StudioViewModel(app: Application) : AndroidViewModel(app) {
     val viewport = Viewport()
@@ -36,8 +36,8 @@ class StudioViewModel(app: Application) : AndroidViewModel(app) {
     fun toolAction(): ((Offset, Offset) -> Unit)? {
         viewport.preview = when (tool) {
             Tool.Select, Tool.Crop, Tool.Box -> Preview.Box
-            Tool.Circle -> Preview.Oval
-            Tool.Line, Tool.Arc, Tool.Gradient -> Preview.Line
+            Tool.Circle, Tool.SelectEllipse -> Preview.Oval
+            Tool.Line, Tool.Arc, Tool.Gradient, Tool.Straighten -> Preview.Line
             else -> Preview.Path
         }
         return when (tool) {
@@ -81,6 +81,38 @@ class StudioViewModel(app: Application) : AndroidViewModel(app) {
                 if (area.intersect(0, 0, engine.width, engine.height) && area.width() >= 16 && area.height() >= 16) cropArea = area
                 else message = "Seret area minimal 16 px"
                 Unit
+            }
+            Tool.SelectEllipse -> { a, b ->
+                val c = (a + b) / 2f
+                lift(List(72) {
+                    val t = it * Math.PI.toFloat() / 36
+                    c + Offset(kotlin.math.cos(t) * kotlin.math.abs(b.x - a.x) / 2, kotlin.math.sin(t) * kotlin.math.abs(b.y - a.y) / 2)
+                })
+            }
+            Tool.SelectBrush -> { _, _ ->
+                val trace = viewport.trace.toList()
+                if (trace.isNotEmpty()) {
+                    val line = android.graphics.Path()
+                    line.moveTo(trace[0].x, trace[0].y)
+                    trace.forEach { line.lineTo(it.x + 0.1f, it.y) }
+                    val area = android.graphics.Path()
+                    android.graphics.Paint().apply {
+                        style = android.graphics.Paint.Style.STROKE
+                        strokeWidth = brush.size.coerceAtLeast(8f)
+                        strokeCap = android.graphics.Paint.Cap.ROUND
+                        strokeJoin = android.graphics.Paint.Join.ROUND
+                    }.getFillPath(line, area)
+                    message = if (engine.lift(area)) null else "Tidak ada yang terpilih, atau layer terkunci/tersembunyi"
+                    frame.intValue++
+                }
+            }
+            Tool.Straighten -> { a, b ->
+                if ((b - a).getDistance() > 20f) {
+                    val angle = Math.toDegrees(kotlin.math.atan2(b.y - a.y, b.x - a.x).toDouble()).toFloat()
+                    // Turn to the nearest horizontal or vertical.
+                    engine.straighten(Math.round(angle / 90f) * 90f - angle)
+                    frame.intValue++
+                }
             }
             Tool.Lasso -> { _, _ -> lift(viewport.trace.toList()) }
             Tool.Eyedropper -> { _, end ->
@@ -151,6 +183,14 @@ class StudioViewModel(app: Application) : AndroidViewModel(app) {
     var pattern by mutableStateOf(com.fatix.fatipain.engine.Pattern.Dots)
     var patternSize by mutableIntStateOf(24)
     var navigator by mutableStateOf(false)
+
+    fun liftAll(distort: Boolean) {
+        val w = viewport.document.width.toFloat()
+        val h = viewport.document.height.toFloat()
+        lift(listOf(Offset.Zero, Offset(w, 0f), Offset(w, h), Offset(0f, h)))
+        engine.floating?.distort = distort
+        frame.intValue++
+    }
 
     private fun lift(points: List<Offset>) {
         val ok = engine.lift(points.map { android.graphics.PointF(it.x, it.y) })

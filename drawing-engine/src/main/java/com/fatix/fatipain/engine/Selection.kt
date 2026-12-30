@@ -42,11 +42,16 @@ class Floating(val image: Bitmap, val hole: Map<Point, Bitmap>, private val cx: 
 }
 
 fun DrawingEngine.lift(points: List<PointF>): Boolean {
-    val layer = layers[active]
-    if (points.size < 3 || layer.locked || !layer.shown || layer.alphaLock) return false
+    if (points.size < 3) return false
     val path = Path()
     points.forEachIndexed { i, p -> if (i == 0) path.moveTo(p.x, p.y) else path.lineTo(p.x, p.y) }
     path.close()
+    return lift(path)
+}
+
+fun DrawingEngine.lift(path: Path): Boolean {
+    val layer = layers[active]
+    if (layer.locked || !layer.shown || layer.alphaLock) return false
     val bounds = RectF().also { path.computeBounds(it, true) }
     val area = Rect().also { bounds.roundOut(it) }
     if (!area.intersect(0, 0, width, height) || area.width() < 2 || area.height() < 2) return false
@@ -95,4 +100,35 @@ fun DrawingEngine.applyFloating() {
 fun DrawingEngine.deleteFloating() {
     val f = floating ?: return
     change { it.copy(tiles = f.hole) }
+}
+
+/** Rotates every layer about the centre, enlarged just enough to leave no empty corners. */
+fun DrawingEngine.straighten(degrees: Float) {
+    if (layers.any { it.locked }) return
+    val r = Math.toRadians(abs(degrees).toDouble())
+    val zoom = (cos(r) + sin(r) * max(width.toDouble() / height, height.toDouble() / width)).toFloat()
+    val matrix = Matrix().apply {
+        postRotate(degrees, width / 2f, height / 2f)
+        postScale(zoom, zoom, width / 2f, height / 2f)
+    }
+    val paint = Paint(Paint.FILTER_BITMAP_FLAG)
+    commit(layers.map { layer ->
+        val map = HashMap<Point, Bitmap>()
+        layer.tiles.forEach { (k, t) ->
+            val x = k.x * TILE
+            val y = k.y * TILE
+            val box = RectF(x.toFloat(), y.toFloat(), x + TILE.toFloat(), y + TILE.toFloat())
+            matrix.mapRect(box)
+            for (i in max(0, floor((box.left - 1) / TILE).toInt())..min((width - 1) / TILE, floor((box.right + 1) / TILE).toInt()))
+                for (j in max(0, floor((box.top - 1) / TILE).toInt())..min((height - 1) / TILE, floor((box.bottom + 1) / TILE).toInt())) {
+                    val tile = map.getOrPut(Point(i, j)) { Bitmap.createBitmap(SIDE, SIDE, Bitmap.Config.ARGB_8888) }
+                    Canvas(tile).apply {
+                        translate(1f - i * TILE, 1f - j * TILE)
+                        concat(matrix)
+                        drawBitmap(t, Rect(1, 1, TILE + 1, TILE + 1), Rect(x, y, x + TILE, y + TILE), paint)
+                    }
+                }
+        }
+        layer.copy(tiles = map)
+    })
 }

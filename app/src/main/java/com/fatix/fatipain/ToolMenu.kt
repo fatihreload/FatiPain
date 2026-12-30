@@ -41,7 +41,8 @@ fun ToolMenu(studio: StudioViewModel, modifier: Modifier, newCanvas: () -> Unit,
         val now = view.symmetry
         studio.engine.mirrorX = now == Symmetry.Vertical || now == Symmetry.Quad
         studio.engine.mirrorY = now == Symmetry.Horizontal || now == Symmetry.Quad
-        studio.engine.radial = now == Symmetry.Radial
+        studio.engine.radial = now == Symmetry.Radial || now == Symmetry.Kaleido
+        studio.engine.kaleido = now == Symmetry.Kaleido
     }
     fun guide(name: String, g: Guide, path: String) = Item(name, path, view.guides.mode == g) {
         view.guides.set(if (view.guides.mode == g) Guide.Off else g, w, h)
@@ -54,7 +55,12 @@ fun ToolMenu(studio: StudioViewModel, modifier: Modifier, newCanvas: () -> Unit,
             tool("Gradien", Tool.Gradient, "M3 3H21V5H3ZM3 8H21V11H3ZM3 14H21V21H3Z"),
             tool("Teks", Tool.Text, "M4 4H20V8H14V20H10V8H4Z"),
             Item("Pola", "M3 3H9V9H3ZM15 3H21V9H15ZM9 9H15V15H9ZM3 15H9V21H3ZM15 15H21V21H15Z", studio.tool == Tool.Pattern) { close(); studio.dialog = "pattern" },
+            retouch("Klon", BrushType.Clone, "M9 3H15L14 12H20V17H4V12H10ZM4 19H20V21H4Z"),
             tool("Pipet", Tool.Eyedropper, "M15 2L22 9L19 12L17 10L8 20L3 21L4 16L14 7L12 5Z")),
+        "Panduan" to listOf(
+            Item("Lazy", "M12 4A8 8 0 1 0 12.1 4ZM12 7A5 5 0 1 0 12.1 7ZM12 10A2 2 0 1 0 12.1 10Z", studio.brush.stabilizer >= 0.8f) {
+                studio.brush = studio.brush.copy(stabilizer = if (studio.brush.stabilizer >= 0.8f) 0f else 0.85f)
+            }),
         "Bentuk" to listOf(
             tool("Garis", Tool.Line, "M3 19L19 3L21 5L5 21Z"),
             tool("Persegi", Tool.Box, "M3 3H21V21H3ZM6 6V18H18V6Z"),
@@ -64,8 +70,10 @@ fun ToolMenu(studio: StudioViewModel, modifier: Modifier, newCanvas: () -> Unit,
             mirror("Vertikal", Symmetry.Vertical, "M11 2H13V22H11ZM9 7V17L2 12ZM15 7L22 12L15 17Z"),
             mirror("Horizontal", Symmetry.Horizontal, "M2 11H22V13H2ZM7 9H17L12 2ZM7 15L12 22L17 15Z"),
             mirror("Empat", Symmetry.Quad, "M3 3H10V10H3ZM14 3H21V10H14ZM3 14H10V21H3ZM14 14H21V21H14Z"),
+            mirror("Kaleido", Symmetry.Kaleido, "M11 2H13V22H11ZM9 5L3 8L9 11ZM15 5L21 8L15 11ZM9 13L3 16L9 19ZM15 13L21 16L15 19Z"),
             mirror("Radial", Symmetry.Radial, "M11 2H13V22H11ZM3 6L4 5L21 17L20 18ZM20 5L21 6L4 18L3 17Z")),
-        "Panduan" to listOf(
+        "Perspektif" to listOf(
+            guide("Lengkung", Guide.Curve, "M12 2A10 10 0 1 0 12.1 2ZM12 4C5 9 5 15 12 20C19 15 19 9 12 4Z"),
             guide("Penggaris", Guide.Ruler, "M2 16L16 2L22 8L8 22Z"),
             guide("1 Titik", Guide.OnePoint, "M12 3L22 21H2ZM12 10L8 18H16Z"),
             guide("2 Titik", Guide.TwoPoint, "M2 12L12 3L22 12L12 21ZM6 12L12 17L18 12L12 7Z"),
@@ -85,8 +93,12 @@ fun ToolMenu(studio: StudioViewModel, modifier: Modifier, newCanvas: () -> Unit,
             tool("Poligon", Tool.Polygon, "M12 2L22 9L18 21H6L2 9ZM12 6L6 10L8 17H16L18 10Z"),
             tool("Tongkat", Tool.Wand, "M3 19L14 8L17 11L6 22ZM17 2L18 5L21 6L18 7L17 10L16 7L13 6L16 5Z"),
             tool("Warna", Tool.SameColor, "M12 2C18 9 20 12 20 15A8 7 0 0 1 4 15C4 12 6 9 12 2Z"),
+            tool("Lingkaran", Tool.SelectEllipse, "M12 2A10 10 0 1 0 12.1 2ZM12 4A8 8 0 1 0 12.1 4Z"),
+            tool("Kuas", Tool.SelectBrush, "M20 2L22 4L12 14L10 12ZM8 14L10 16C10 21 6 22 2 21C6 19 4 14 8 14Z"),
             tool("Persegi", Tool.Select, "M3 3H9V5H5V9H3ZM15 3H21V9H19V5H15ZM3 15H5V19H9V21H3ZM19 15H21V21H15V19H19Z")),
         "Ubah" to listOf(
+            Item("Dasar", "M12 2L16 7H8ZM12 22L8 17H16ZM2 12L7 8V16ZM22 12L17 16V8Z") { close(); studio.liftAll(false) },
+            Item("Distorsikan", "M3 20L8 5L21 3V20Z") { close(); studio.liftAll(true) },
             Item("Balik H", "M11 2H13V22H11ZM9 6V18L2 18ZM15 6L22 18H15Z") { studio.engine.flip(true); studio.frame.intValue++ },
             Item("Balik V", "M2 11H22V13H2ZM6 9H18L18 2ZM6 15H18L6 22Z") { studio.engine.flip(false); studio.frame.intValue++ }),
         "Retouch" to listOf(
@@ -108,7 +120,14 @@ fun ToolMenu(studio: StudioViewModel, modifier: Modifier, newCanvas: () -> Unit,
                     postConcat(android.graphics.ColorMatrix().apply { setScale(1f, 0.87f, 0.68f, 1f) })
                 })
             }),
+        "Pola" to listOf(
+            Item("Petak", "M3 3H11V11H3ZM13 3H21V11H13ZM3 13H11V21H3ZM13 13H21V21H13Z", studio.engine.tiled) {
+                studio.engine.tiled = !studio.engine.tiled
+                studio.message = if (studio.engine.tiled) "Mode petak aktif: goresan menyambung di tepi kanvas" else null
+                close()
+            }),
         "Kanvas" to listOf(
+            tool("Luruskan", Tool.Straighten, "M2 8L20 4L22 16L4 20ZM4 10L6 17L19 14L18 7Z"),
             Item("Panel", "M3 3H21V21H3ZM5 5V11H11V5ZM13 5V11H19V5ZM5 13V19H19V13Z") { close(); studio.dialog = "panel" },
             Item("Ukuran", "M3 3H11V5H7L12 10L10 12L5 7V11H3ZM21 21H13V19H17L12 14L14 12L19 17V13H21Z") { close(); studio.dialog = "size" },
             tool("Potong", Tool.Crop, "M6 2H8V16H22V18H18V22H16V18H6V8H2V6H6ZM10 6H18V14H16V8H10Z"),

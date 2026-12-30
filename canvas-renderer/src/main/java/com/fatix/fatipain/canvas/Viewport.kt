@@ -7,7 +7,7 @@ import kotlin.math.*
 
 enum class Preview { Path, Line, Box, Oval }
 enum class Paper(val argb: Int) { White(-1), Cream(0xFFF3E9D2.toInt()), Black(0xFF000000.toInt()), Transparent(0) }
-enum class Symmetry { Off, Vertical, Horizontal, Quad, Radial }
+enum class Symmetry { Off, Vertical, Horizontal, Quad, Radial, Kaleido }
 
 class Viewport {
     var document by mutableStateOf(IntSize(2048, 2048)); private set

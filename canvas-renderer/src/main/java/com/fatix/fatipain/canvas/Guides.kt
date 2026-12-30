@@ -6,7 +6,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import kotlin.math.*
 
-enum class Guide(val label: String) { Off("Off"), Ruler("Ruler"), OnePoint("1-point"), TwoPoint("2-point"), ThreePoint("3-point"), Isometric("Isometric"), Ellipse("Ellipse"), Hatch("Hatch") }
+enum class Guide(val label: String) { Off("Off"), Ruler("Ruler"), OnePoint("1-point"), TwoPoint("2-point"), ThreePoint("3-point"), Isometric("Isometric"), Ellipse("Ellipse"), Hatch("Hatch"), Curve("Curve") }
 
 private fun Offset.unit() = getDistance().let { if (it == 0f) Offset(1f, 0f) else this / it }
 private fun dot(a: Offset, b: Offset) = a.x * b.x + a.y * b.y
@@ -33,6 +33,8 @@ class Guides {
             Guide.Ruler, Guide.Hatch -> listOf(Offset(w * 0.2f, h / 2), Offset(w * 0.8f, h / 2))
             Guide.OnePoint -> listOf(Offset(w / 2, h / 2))
             Guide.TwoPoint -> listOf(Offset(w * 0.05f, h * 0.45f), Offset(w * 0.95f, h * 0.45f))
+            // left, right, top, bottom
+            Guide.Curve -> listOf(Offset(0f, h / 2), Offset(w, h / 2), Offset(w / 2, 0f), Offset(w / 2, h))
         }
     }
 
@@ -65,6 +67,14 @@ class Guides {
             val along = (points[1] - points[0]).unit()
             return start + along * dot(p - start, along)
         }
+        if (mode == Guide.Curve) {
+            val d = p - start
+            if (d.getDistance() < slop && direction == null) return null
+            val axis = direction ?: (if (abs(d.x) >= abs(d.y)) Offset(1f, 0f) else Offset(0f, 1f))
+            direction = axis
+            val i = if (axis.x == 1f) 0 else 2
+            return onArc(points[i], points[i + 1], start, p)
+        }
         val delta = p - start
         val locked = direction ?: run {
             if (delta == Offset.Zero) return start
@@ -80,6 +90,18 @@ class Guides {
         direction = locked
         return start + locked * dot(delta, locked)
     }
+}
+
+/** Nearest point to p on the circle through a, b and c; on line ab if they are almost straight. */
+internal fun onArc(a: Offset, b: Offset, c: Offset, p: Offset): Offset {
+    val u = b - a
+    val v = c - a
+    val d = 2 * (u.x * v.y - u.y * v.x)
+    if (abs(d) < u.getDistance() * 2f) return a + u.unit() * dot(p - a, u.unit())
+    val uu = dot(u, u)
+    val vv = dot(v, v)
+    val center = a + Offset((v.y * uu - u.y * vv) / d, (u.x * vv - v.x * uu) / d)
+    return center + (p - center).unit() * (a - center).getDistance()
 }
 
 internal fun DrawScope.drawGuides(guides: Guides, extent: Float, line: Float) {
@@ -109,6 +131,20 @@ internal fun DrawScope.drawGuides(guides: Guides, extent: Float, line: Float) {
         val half = Offset(abs(points[1].x - points[0].x), abs(points[1].y - points[0].y))
         drawOval(strong, points[0] - half, androidx.compose.ui.geometry.Size(half.x * 2, half.y * 2),
             style = androidx.compose.ui.graphics.drawscope.Stroke(line))
+    } else if (guides.mode == Guide.Curve) {
+        for (i in listOf(0, 2)) for (k in -4..4) {
+            val a = points[i]
+            val b = points[i + 1]
+            val across = (b - a).unit().let { Offset(-it.y, it.x) }
+            val through = (a + b) / 2f + across * (k * extent / 10)
+            var last = a
+            for (s in 1..32) {
+                val t = s / 32f
+                val next = onArc(a, b, through, a + (b - a) * t + across * (k * extent / 10 * 4 * t * (1 - t)))
+                drawLine(faint, last, next, line / 2)
+                last = next
+            }
+        }
     } else if (guides.mode == Guide.Ruler) {
         val far = (points[1] - points[0]).unit() * (extent * 3)
         drawLine(strong, points[0] - far, points[1] + far, line)
