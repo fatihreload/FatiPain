@@ -23,19 +23,6 @@ fun BrushPanel(studio: StudioViewModel) {
     if (open) Surface(shape = MaterialTheme.shapes.extraLarge, color = MaterialTheme.colorScheme.surface.copy(alpha = 0.95f), contentColor = MaterialTheme.colorScheme.onSurface) {
         Column(Modifier.widthIn(max = 420.dp).heightIn(max = 420.dp).verticalScroll(rememberScrollState()).padding(16.dp)) {
             BrushLibrary(studio)
-            Setting("Ukuran ${b.size.roundToInt()} px", b.size, 1f..300f) { studio.brush = b.copy(size = it) }
-            Setting("Opasitas ${percent(b.opacity)}", b.opacity, 0.05f..1f) { studio.brush = b.copy(opacity = it) }
-            Setting("Aliran ${percent(b.flow)}", b.flow, 0.02f..1f) { studio.brush = b.copy(flow = it) }
-            Setting("Jarak ${percent(b.spacing)}", b.spacing, 0.02f..1f) { studio.brush = b.copy(spacing = it) }
-            Setting("Stabilisasi ${percent(b.stabilizer)}", b.stabilizer, 0f..1f) { studio.brush = b.copy(stabilizer = it) }
-            Setting("Kekerasan ${percent(b.hardness)}", b.hardness, 0f..0.95f) { studio.brush = b.copy(hardness = it) }
-            if (!b.type.retouch) Setting("Campur warna ${percent(b.wet)}", b.wet, 0f..1f) { studio.brush = b.copy(wet = it) }
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                Text("Tekanan: ukuran ")
-                Switch(b.pressureSize, { studio.brush = b.copy(pressureSize = it) })
-                Text("  aliran ")
-                Switch(b.pressureFlow, { studio.brush = b.copy(pressureFlow = it) })
-            }
         }
     }
     GlassBar {
@@ -54,12 +41,6 @@ fun BrushPanel(studio: StudioViewModel) {
 }
 
 private fun percent(v: Float) = "${(v * 100).roundToInt()}%"
-
-@Composable
-private fun Setting(label: String, value: Float, range: ClosedFloatingPointRange<Float>, change: (Float) -> Unit) {
-    Text(label)
-    Slider(value, change, valueRange = range)
-}
 
 val BrushType.label get() = when (this) {
     BrushType.Pencil -> "Pensil"; BrushType.Pen -> "Pena"; BrushType.Ink -> "Tinta"; BrushType.Watercolor -> "Cat air"

@@ -62,7 +62,7 @@ fun BrushLibrary(studio: StudioViewModel) {
     var group by remember { mutableStateOf("Pensil") }
     TextButton({ studio.dialog = "brush" }) { Text("⚙ Editor kuas") }
     Row {
-    Column(Modifier.width(104.dp)) {
+    Column(Modifier.width(120.dp)) {
         (listOf("Favorit") + presets.map { it.group }.distinct()).forEach {
             FilterChip(group == it, { group = it }, { Text(it) })
         }
@@ -90,5 +90,4 @@ fun BrushLibrary(studio: StudioViewModel) {
     }
     }
     }
-    HorizontalDivider()
 }
