@@ -11,7 +11,10 @@ data class Brush(
     val stabilizer: Float, val hardness: Float, val texture: Texture,
     val pressureSize: Boolean, val pressureFlow: Boolean,
     /** How strongly the brush picks up paint already on the layer. */
-    val wet: Float = 0f
+    val wet: Float = 0f,
+    /** Height of the tip relative to its width; below 1 makes a calligraphy nib held at [nib] degrees. */
+    val flat: Float = 1f,
+    val nib: Float = 0f
 )
 
 fun defaultBrush(t: BrushType): Brush {

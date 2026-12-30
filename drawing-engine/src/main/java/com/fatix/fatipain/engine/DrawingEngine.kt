@@ -193,14 +193,14 @@ class DrawingEngine {
         var alpha = b.flow * if (b.pressureFlow) force else 1f
         if (erase) alpha *= b.opacity
         dab.alpha = (alpha * 255).roundToInt().coerceIn(1, 255)
-        rect.set(-r, -r, r, r)
+        rect.set(-r, -r * b.flat, r, r * b.flat)
         val reach = r * 1.42f + 1
         val left = max(0, floor((cx - reach) / TILE).toInt())
         val right = min((width - 1) / TILE, floor((cx + reach) / TILE).toInt())
         val top = max(0, floor((cy - reach) / TILE).toInt())
         val bottom = min((height - 1) / TILE, floor((cy + reach) / TILE).toInt())
         // Chosen once per dab, so neighbouring tiles match.
-        val turn = if (b.texture == Texture.Grain) Random.nextFloat() * 360 else angle
+        val turn = if (b.flat < 1f) b.nib else if (b.texture == Texture.Grain) Random.nextFloat() * 360 else angle
         for (i in left..right) for (j in top..bottom) {
             val key = Point(i, j)
             val target = if (erase) {

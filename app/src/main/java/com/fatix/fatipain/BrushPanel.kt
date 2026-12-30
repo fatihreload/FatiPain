@@ -21,7 +21,8 @@ fun BrushPanel(studio: StudioViewModel) {
     var open by remember { mutableStateOf(false) }
     val b = studio.brush
     if (open) Surface(shape = MaterialTheme.shapes.extraLarge, color = MaterialTheme.colorScheme.surface.copy(alpha = 0.95f), contentColor = MaterialTheme.colorScheme.onSurface) {
-        Column(Modifier.widthIn(max = 420.dp).heightIn(max = 300.dp).verticalScroll(rememberScrollState()).padding(16.dp)) {
+        Column(Modifier.widthIn(max = 420.dp).heightIn(max = 420.dp).verticalScroll(rememberScrollState()).padding(16.dp)) {
+            BrushLibrary(studio)
             Setting("Ukuran ${b.size.roundToInt()} px", b.size, 1f..300f) { studio.brush = b.copy(size = it) }
             Setting("Opasitas ${percent(b.opacity)}", b.opacity, 0.05f..1f) { studio.brush = b.copy(opacity = it) }
             Setting("Aliran ${percent(b.flow)}", b.flow, 0.02f..1f) { studio.brush = b.copy(flow = it) }
