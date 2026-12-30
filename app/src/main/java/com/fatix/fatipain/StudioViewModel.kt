@@ -11,7 +11,7 @@ import java.io.File
 import com.fatix.fatipain.canvas.Viewport
 import com.fatix.fatipain.engine.*
 
-enum class Tool { Brush, Eyedropper, Fill, Gradient, Select, Lasso }
+enum class Tool { Brush, Eyedropper, Fill, Gradient, Select, Lasso, Text, Crop }
 
 class StudioViewModel(app: Application) : AndroidViewModel(app) {
     val viewport = Viewport()
@@ -33,10 +33,17 @@ class StudioViewModel(app: Application) : AndroidViewModel(app) {
     var message by mutableStateOf<String?>(null)
 
     fun toolAction(): ((Offset, Offset) -> Unit)? {
-        viewport.rectangle = tool == Tool.Select
+        viewport.rectangle = tool == Tool.Select || tool == Tool.Crop
         return when (tool) {
             Tool.Brush -> null
             Tool.Select -> { a, b -> lift(listOf(a, Offset(b.x, a.y), b, Offset(a.x, b.y))) }
+            Tool.Text -> { _, end -> textAt = end }
+            Tool.Crop -> { a, b ->
+                val area = android.graphics.Rect(minOf(a.x, b.x).toInt(), minOf(a.y, b.y).toInt(), maxOf(a.x, b.x).toInt(), maxOf(a.y, b.y).toInt())
+                if (area.intersect(0, 0, engine.width, engine.height) && area.width() >= 16 && area.height() >= 16) cropArea = area
+                else message = "Drag an area of at least 16 px"
+                Unit
+            }
             Tool.Lasso -> { _, _ -> lift(viewport.trace.toList()) }
             Tool.Eyedropper -> { _, end ->
                 engine.pick(end.x.toInt(), end.y.toInt(), viewport.paper.argb)?.let {
@@ -58,6 +65,16 @@ class StudioViewModel(app: Application) : AndroidViewModel(app) {
             if (result == null) message = "Blocked: layer locked or hidden, or canvas over 16 MP"
             else if (result !== old) engine.change { it.copy(tiles = result) }
         }
+    }
+
+    var textAt by mutableStateOf<Offset?>(null)
+    var cropArea by mutableStateOf<android.graphics.Rect?>(null)
+
+    /** The canvas size can change through crop, undo and redo. */
+    fun sync() {
+        val size = androidx.compose.ui.unit.IntSize(engine.width, engine.height)
+        if (viewport.document != size) viewport.newDocument(size.width, size.height)
+        frame.intValue++
     }
 
     private fun lift(points: List<Offset>) {

@@ -11,6 +11,8 @@ class Floating(val image: Bitmap, val hole: Map<Point, Bitmap>, private val cx: 
     var angle = 0f
     var flipped = false
     var keep = false
+    /** Non-null: applying creates a new layer with this name. */
+    var label: String? = null
 
     fun matrix() = Matrix().also {
         it.postTranslate(-image.width / 2f, -image.height / 2f)
@@ -52,7 +54,8 @@ fun DrawingEngine.lift(points: List<PointF>): Boolean {
 
 fun DrawingEngine.applyFloating() {
     val f = floating ?: return
-    val map = HashMap(if (f.keep) layers[active].tiles else f.hole)
+    if (f.label != null && layers.size >= 50) return
+    val map = HashMap(if (f.label != null) emptyMap<Point, Bitmap>() else if (f.keep) layers[active].tiles else f.hole)
     val matrix = f.matrix()
     val bounds = RectF(0f, 0f, f.image.width.toFloat(), f.image.height.toFloat())
     matrix.mapRect(bounds)
@@ -65,7 +68,9 @@ fun DrawingEngine.applyFloating() {
         Canvas(tile).apply { translate(1f - i * TILE, 1f - j * TILE); drawBitmap(f.image, matrix, paint) }
         map[key] = tile
     }
-    change { it.copy(tiles = map) }
+    val label = f.label ?: return change { it.copy(tiles = map) }
+    val layer = Layer(layers.maxOf { it.id } + 1, label, map)
+    commit(layers.toMutableList().apply { add(active + 1, layer) }, active + 1)
 }
 
 fun DrawingEngine.deleteFloating() {

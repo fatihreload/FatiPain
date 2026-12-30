@@ -19,8 +19,8 @@ class DrawingEngine {
     val stroke = HashMap<Point, Bitmap>()
     var working = HashMap<Point, Bitmap>(); private set
     private val owned = HashSet<Point>()
-    private val past = ArrayDeque<Pair<List<Layer>, Int>>()
-    private val future = ArrayDeque<Pair<List<Layer>, Int>>()
+    private val past = ArrayDeque<State>()
+    private val future = ArrayDeque<State>()
     val canUndo get() = past.isNotEmpty()
     val canRedo get() = future.isNotEmpty()
     private var used = 0
@@ -49,12 +49,23 @@ class DrawingEngine {
         reset(w, h); layers = list; active = index.coerceIn(list.indices); trim()
     }
 
+    private class State(val layers: List<Layer>, val active: Int, val width: Int, val height: Int)
+    private fun now() = State(layers, active, width, height)
+
+    /** Cuts every layer to the area. Undoable, including the canvas size. */
+    fun crop(area: Rect) {
+        val next = layers.map { it.copy(tiles = shifted(it.tiles, area)) }
+        cancel(); past.addLast(now()); future.clear()
+        layers = next; width = area.width(); height = area.height()
+        trim()
+    }
+
     fun select(index: Int) { cancel(); revision++; active = index.coerceIn(layers.indices) }
 
     /** Every document change goes through here. Committed bitmaps are never modified again. */
     fun commit(next: List<Layer>, index: Int = active) {
         cancel()
-        past.addLast(layers to active); future.clear()
+        past.addLast(now()); future.clear()
         layers = next; active = index.coerceIn(next.indices)
         trim()
     }
@@ -69,8 +80,8 @@ class DrawingEngine {
 
     private fun trim() {
         revision++
-        fun count() = (past + future + listOf(layers to active))
-            .flatMap { s -> s.first.flatMap { it.tiles.values } }.toHashSet().size
+        fun count() = (past + future + listOf(now()))
+            .flatMap { s -> s.layers.flatMap { it.tiles.values } }.toHashSet().size
         used = count()
         while (past.isNotEmpty() && (past.size > 30 || used > maxTiles)) { past.removeFirst(); used = count() }
         full = used >= maxTiles
@@ -78,11 +89,11 @@ class DrawingEngine {
 
     fun undo() = step(past, future)
     fun redo() = step(future, past)
-    private fun step(from: ArrayDeque<Pair<List<Layer>, Int>>, to: ArrayDeque<Pair<List<Layer>, Int>>) {
+    private fun step(from: ArrayDeque<State>, to: ArrayDeque<State>) {
         cancel()
         val state = from.removeLastOrNull() ?: return
-        to.addLast(layers to active)
-        layers = state.first; active = state.second
+        to.addLast(now())
+        layers = state.layers; active = state.active; width = state.width; height = state.height
         trim()
     }
 

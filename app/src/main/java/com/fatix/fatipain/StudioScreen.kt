@@ -45,8 +45,8 @@ fun StudioScreen(studio: StudioViewModel) {
                 GlassBar {
                     val engine = studio.engine
                     studio.revision
-                    IconAction(StudioIcons.Undo, "Undo", engine.canUndo) { engine.undo(); studio.frame.intValue++ }
-                    IconAction(StudioIcons.Redo, "Redo", engine.canRedo) { engine.redo(); studio.frame.intValue++ }
+                    IconAction(StudioIcons.Undo, "Undo", engine.canUndo) { engine.undo(); studio.sync() }
+                    IconAction(StudioIcons.Redo, "Redo", engine.canRedo) { engine.redo(); studio.sync() }
                     IconAction(StudioIcons.Layers, "Layers") { showLayers = !showLayers }
                     FileMenu(studio)
                     IconAction(StudioIcons.New, "New") { creating = true }
@@ -64,6 +64,7 @@ fun StudioScreen(studio: StudioViewModel) {
     }
     // Blocks touches while a file is loading or being written.
     if (studio.busy) Box(Modifier.fillMaxSize().clickable {}, Alignment.Center) { CircularProgressIndicator() }
+    ToolDialogs(studio)
     if (creating) NewCanvasDialog(studio) { creating = false }
 }
 
