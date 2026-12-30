@@ -12,7 +12,7 @@ import com.fatix.fatipain.canvas.Preview
 import com.fatix.fatipain.canvas.Viewport
 import com.fatix.fatipain.engine.*
 
-enum class Tool { Brush, Eyedropper, Fill, Gradient, Select, Lasso, Text, Crop, Line, Box, Circle, Wand, SameColor, Polygon, Arc, Pattern, SelectEllipse, SelectBrush, Straighten }
+enum class Tool { Brush, Eyedropper, Fill, Gradient, Select, Lasso, Text, Crop, Line, Box, Circle, Wand, SameColor, Polygon, Arc, Pattern, SelectEllipse, SelectBrush, Straighten, Path, SelectPath }
 
 class StudioViewModel(app: Application) : AndroidViewModel(app) {
     val viewport = Viewport()
@@ -47,6 +47,19 @@ class StudioViewModel(app: Application) : AndroidViewModel(app) {
                 if (points.size >= 3 && (points.first() - e).getDistance() <= 50f / viewport.scale) {
                     lift(points.toList())
                     points.clear()
+                } else points.add(e)
+                Unit
+            }
+            Tool.Path, Tool.SelectPath -> { _, e ->
+                val points = viewport.vertices
+                val near = 50f / viewport.scale
+                val closing = points.size >= 3 && (points.first() - e).getDistance() <= near
+                val ending = tool == Tool.Path && points.size >= 2 && (points.last() - e).getDistance() <= near
+                if (closing || ending) {
+                    val curve = spline(points.toList(), closing)
+                    if (tool == Tool.Path) shape(curve) else lift(curve)
+                    points.clear()
+                    frame.intValue++
                 } else points.add(e)
                 Unit
             }
@@ -145,6 +158,24 @@ class StudioViewModel(app: Application) : AndroidViewModel(app) {
         val size = androidx.compose.ui.unit.IntSize(engine.width, engine.height)
         if (viewport.document != size) viewport.newDocument(size.width, size.height)
         frame.intValue++
+    }
+
+    /** Smooth Catmull-Rom curve through every tapped point. */
+    private fun spline(p: List<Offset>, closed: Boolean): List<Offset> {
+        fun at(i: Int) = if (closed) p[Math.floorMod(i, p.size)] else p[i.coerceIn(p.indices)]
+        val out = mutableListOf<Offset>()
+        for (i in 0 until if (closed) p.size else p.size - 1) {
+            val a = at(i - 1)
+            val b = at(i)
+            val c = at(i + 1)
+            val d = at(i + 2)
+            for (s in 0..24) {
+                val t = s / 24f
+                out.add((b * 2f + (c - a) * t + (a * 2f - b * 5f + c * 4f - d) * (t * t) +
+                    (b * 3f - a - c * 3f + d) * (t * t * t)) * 0.5f)
+            }
+        }
+        return out
     }
 
     /** Paints a shape with the current brush, as one undo step. */

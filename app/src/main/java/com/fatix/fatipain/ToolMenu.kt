@@ -26,7 +26,8 @@ fun ToolMenu(studio: StudioViewModel, modifier: Modifier, newCanvas: () -> Unit,
     fun tool(name: String, t: Tool, path: String) = Item(name, path, studio.tool == t) {
         studio.tool = t
         view.vertices.clear()
-        studio.message = if (t == Tool.Polygon) "Ketuk tiap sudut, lalu ketuk titik pertama untuk selesai" else null
+        studio.message = if (t == Tool.Polygon) "Ketuk tiap sudut, lalu ketuk titik pertama untuk selesai" else if (t == Tool.Path) "Ketuk titik-titik kurva; ketuk titik terakhir lagi untuk selesai, atau titik pertama untuk menutup"
+            else if (t == Tool.SelectPath) "Ketuk titik-titik kurva, lalu ketuk titik pertama untuk memilih" else null
         close()
     }
     fun retouch(name: String, t: BrushType, path: String) = Item(name, path, studio.tool == Tool.Brush && studio.type == t) {
@@ -64,6 +65,7 @@ fun ToolMenu(studio: StudioViewModel, modifier: Modifier, newCanvas: () -> Unit,
         "Bentuk" to listOf(
             tool("Garis", Tool.Line, "M3 19L19 3L21 5L5 21Z"),
             tool("Persegi", Tool.Box, "M3 3H21V21H3ZM6 6V18H18V6Z"),
+            tool("Jalur", Tool.Path, "M3 19C3 5 12 5 12 12S21 19 21 5H18C18 16 15 16 15 12C15 2 0 2 0 19Z"),
             tool("Busur", Tool.Arc, "M3 20C3 0 21 0 21 20H18C18 5 6 5 6 20Z"),
             tool("Lingkaran", Tool.Circle, "M12 2A10 10 0 1 0 12.1 2ZM12 5A7 7 0 1 0 12.1 5Z")),
         "Simetri" to listOf(
@@ -94,6 +96,7 @@ fun ToolMenu(studio: StudioViewModel, modifier: Modifier, newCanvas: () -> Unit,
             tool("Tongkat", Tool.Wand, "M3 19L14 8L17 11L6 22ZM17 2L18 5L21 6L18 7L17 10L16 7L13 6L16 5Z"),
             tool("Warna", Tool.SameColor, "M12 2C18 9 20 12 20 15A8 7 0 0 1 4 15C4 12 6 9 12 2Z"),
             tool("Lingkaran", Tool.SelectEllipse, "M12 2A10 10 0 1 0 12.1 2ZM12 4A8 8 0 1 0 12.1 4Z"),
+            tool("Jalur", Tool.SelectPath, "M3 19C3 5 12 5 12 12S21 19 21 5H18C18 16 15 16 15 12C15 2 0 2 0 19Z"),
             tool("Kuas", Tool.SelectBrush, "M20 2L22 4L12 14L10 12ZM8 14L10 16C10 21 6 22 2 21C6 19 4 14 8 14Z"),
             tool("Persegi", Tool.Select, "M3 3H9V5H5V9H3ZM15 3H21V9H19V5H15ZM3 15H5V19H9V21H3ZM19 15H21V21H15V19H19Z")),
         "Ubah" to listOf(
