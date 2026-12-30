@@ -13,6 +13,7 @@ class TouchController(private val viewport: Viewport, private val engine: Drawin
     private var pending: ((Offset, Offset) -> Unit)? = null
     private var from = Offset.Zero
     private var moving = false
+    private var grab = -1
     private var to = Offset.Zero
     private var drawing = -1
     private var byStylus = false
@@ -35,9 +36,11 @@ class TouchController(private val viewport: Viewport, private val engine: Drawin
                     val b = brush()
                     val eraserEnd = type == MotionEvent.TOOL_TYPE_ERASER
                     moving = engine.floating != null && !eraserEnd
-                    pending = if (moving) { _, _ -> } else if (eraserEnd) null else action()
-                    viewport.trace.clear()
                     from = viewport.toDocument(Offset(e.getX(i), e.getY(i)))
+                    grab = if (eraserEnd) -1 else viewport.guides.handle(from, 70f / viewport.scale)
+                    pending = if (moving || grab >= 0) ({ _: Offset, _: Offset -> }) else if (eraserEnd) null else action()
+                    viewport.guides.begin(from)
+                    viewport.trace.clear()
                     to = from
                     if (pending == null) engine.begin(if (eraserEnd) defaultBrush(BrushType.Eraser) else b, color())
                     add(e, i)
@@ -48,7 +51,8 @@ class TouchController(private val viewport: Viewport, private val engine: Drawin
                 if (index >= 0) {
                     for (h in 0 until e.historySize) {
                         val p = viewport.toDocument(Offset(e.getHistoricalX(index, h), e.getHistoricalY(index, h)))
-                        engine.point(p.x, p.y, if (byStylus) e.getHistoricalPressure(index, h) else 1f)
+                        val q = viewport.guides.constrain(p, 12f / viewport.scale) ?: continue
+                        engine.point(q.x, q.y, if (byStylus) e.getHistoricalPressure(index, h) else 1f)
                     }
                     add(e, index)
                 } else if (drawing == -1 && e.pointerCount >= 2) navigate(e)
@@ -71,11 +75,13 @@ class TouchController(private val viewport: Viewport, private val engine: Drawin
 
     private fun add(e: MotionEvent, i: Int, finishing: Boolean = false) {
         val p = viewport.toDocument(Offset(e.getX(i), e.getY(i)))
-        if (moving) engine.floating?.let { it.dx += p.x - to.x; it.dy += p.y - to.y }
+        if (grab >= 0) viewport.guides.move(grab, p)
+        else if (moving) engine.floating?.let { it.dx += p.x - to.x; it.dy += p.y - to.y }
         else if (pending != null) viewport.trace.add(p)
         to = p
         // A lifting stylus reports near-zero pressure, so keep a small floor.
-        engine.point(p.x, p.y, if (byStylus) e.getPressure(i).coerceAtLeast(0.05f) else 1f, finishing)
+        val q = viewport.guides.constrain(p, 12f / viewport.scale) ?: return
+        engine.point(q.x, q.y, if (byStylus) e.getPressure(i).coerceAtLeast(0.05f) else 1f, finishing)
     }
 
     private fun stop(keep: Boolean) {
@@ -85,6 +91,7 @@ class TouchController(private val viewport: Viewport, private val engine: Drawin
         else if (keep) engine.end() else engine.cancel()
         pending = null
         moving = false
+        grab = -1
         viewport.trace.clear()
         drawing = -1
         byStylus = false

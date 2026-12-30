@@ -31,6 +31,9 @@ fun ToolBar(studio: StudioViewModel, modifier: Modifier) {
                 studio.engine.mirrorX = view.symmetry == Symmetry.Vertical || view.symmetry == Symmetry.Quad
                 studio.engine.mirrorY = view.symmetry == Symmetry.Horizontal || view.symmetry == Symmetry.Quad
             }) { Text("Symmetry: ${view.symmetry.name}") }
+            TextButton({ view.guides.next(view.document.width.toFloat(), view.document.height.toFloat()) }) {
+                Text("Guide: ${view.guides.mode.label}")
+            }
             FilterChip(view.grid, { view.grid = !view.grid }, { Text("Grid") })
             TextButton({ studio.engine.flip(true); studio.frame.intValue++ }) { Text("Flip H") }
             TextButton({ studio.engine.flip(false); studio.frame.intValue++ }) { Text("Flip V") }

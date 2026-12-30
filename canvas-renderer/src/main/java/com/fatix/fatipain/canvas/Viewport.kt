@@ -13,6 +13,7 @@ class Viewport {
     /** Document points of the current tool gesture, for the on-screen outline. */
     val trace = mutableStateListOf<Offset>()
     var rectangle = false
+    val guides = Guides()
     var grid by mutableStateOf(false)
     var symmetry by mutableStateOf(Symmetry.Off)
     var paper by mutableStateOf(Paper.White)
@@ -29,6 +30,7 @@ class Viewport {
 
     fun newDocument(width: Int, height: Int) {
         document = IntSize(width, height)
+        guides.mode = Guide.Off
         fit()
     }
 

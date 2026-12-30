@@ -78,6 +78,8 @@ fun DrawingSurface(
                 if (s == Symmetry.Vertical || s == Symmetry.Quad) drawLine(Color(0xFF12B5A5), Offset(w / 2, 0f), Offset(w / 2, h), line)
                 if (s == Symmetry.Horizontal || s == Symmetry.Quad) drawLine(Color(0xFF12B5A5), Offset(0f, h / 2), Offset(w, h / 2), line)
             }
+            // Outside the clip: vanishing points may sit beyond the canvas.
+            drawGuides(viewport.guides, maxOf(w, h), 2f / viewport.scale)
         }
     }
 }
