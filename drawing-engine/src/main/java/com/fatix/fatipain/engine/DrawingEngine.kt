@@ -19,7 +19,13 @@ class DrawingEngine {
     var active = 0; private set
     val stroke = HashMap<Point, Bitmap>()
     var working = HashMap<Point, Bitmap>(); private set
-    private val owned = HashSet<Point>()
+    internal val owned = HashSet<Point>()
+    var cloneSource: Point? = null
+        set(value) { field = value; cloneOffset = null }
+    internal var cloneOffset: Point? = null
+    internal var settingSource = false
+    internal var lastDabX = Float.NaN
+    internal var lastDabY = Float.NaN
     private val past = ArrayDeque<State>()
     private val future = ArrayDeque<State>()
     val canUndo get() = past.isNotEmpty()
@@ -44,7 +50,7 @@ class DrawingEngine {
     private var started = false
 
     fun reset(w: Int, h: Int) {
-        cancel(); past.clear(); future.clear(); width = w; height = h
+        cancel(); past.clear(); future.clear(); cloneSource = null; width = w; height = h
         layers = listOf(Layer(1, "Layer 1")); active = 0; used = 0; full = false
     }
 
@@ -103,10 +109,11 @@ class DrawingEngine {
     fun begin(b: Brush, color: Int) {
         val layer = layers[active]
         val erase = b.type == BrushType.Eraser
-        if (floating != null || layer.locked || !layer.shown || (erase && layer.alphaLock)) return
+        if (floating != null || layer.locked || !layer.shown || (b.type.retouch && layer.alphaLock)) return
         brush = b
         started = false
-        if (erase) working = HashMap(layer.tiles)
+        if (b.type.retouch) working = HashMap(layer.tiles)
+        settingSource = false; lastDabX = Float.NaN; lastDabY = Float.NaN
         tip = tips.getOrPut(b.texture to b.hardness) { makeTip(b.texture, b.hardness) }
         dab.color = color
         pigment = color; loaded = color
@@ -137,6 +144,7 @@ class DrawingEngine {
     }
 
     private fun stamp(b: Brush, cx: Float, cy: Float, p: Float, angle: Float) {
+        if (b.type.retouch && b.type != BrushType.Eraser) { retouchDab(b, cx, cy); return }
         if (b.wet > 0f && b.type != BrushType.Eraser) pickUp(b, cx, cy)
         stampOne(b, cx, cy, p, angle)
         if (radial) for (k in 1..5) {
@@ -203,7 +211,7 @@ class DrawingEngine {
     fun end() {
         val b = brush ?: return
         val layer = layers[active]
-        val map = if (b.type == BrushType.Eraser) working else HashMap(layer.tiles)
+        val map = if (b.type.retouch) working else HashMap(layer.tiles)
         var changed = owned.isNotEmpty()
         val merge = Paint().apply {
             alpha = (b.opacity * 255).roundToInt()

@@ -40,7 +40,7 @@ fun DrawingEngine.render(c: Canvas, filter: Boolean, isolate: Boolean) {
             c.tiles(if (f.keep) l.tiles else f.hole, plain, target)
             c.drawBitmap(f.image, f.matrix(), plain)
         } else if (i != active || current == null) c.tiles(l.tiles, plain, target)
-        else if (current.type == BrushType.Eraser) c.tiles(working, plain, target)
+        else if (current.type.retouch) c.tiles(working, plain, target)
         else {
             c.tiles(l.tiles, plain, target)
             val top = Paint(plain).apply { alpha = (current.opacity * 255).toInt() }

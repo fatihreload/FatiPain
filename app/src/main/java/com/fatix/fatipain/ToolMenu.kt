@@ -10,6 +10,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import com.fatix.fatipain.canvas.*
+import com.fatix.fatipain.engine.BrushType
 import com.fatix.fatipain.engine.flip
 import com.fatix.fatipain.ui.icon
 
@@ -23,6 +24,13 @@ fun ToolMenu(studio: StudioViewModel, modifier: Modifier, newCanvas: () -> Unit,
     val h = view.document.height.toFloat()
 
     fun tool(name: String, t: Tool, path: String) = Item(name, path, studio.tool == t) { studio.tool = t; studio.message = null; close() }
+    fun retouch(name: String, t: BrushType, path: String) = Item(name, path, studio.tool == Tool.Brush && studio.type == t) {
+        studio.type = t
+        studio.tool = Tool.Brush
+        studio.engine.cloneSource = null
+        studio.message = if (t == BrushType.Clone) "Ketuk titik sumber, lalu gambar di tempat tujuan" else null
+        close()
+    }
     fun mirror(name: String, s: Symmetry, path: String) = Item(name, path, view.symmetry == s) {
         view.symmetry = if (view.symmetry == s) Symmetry.Off else s
         val now = view.symmetry
@@ -70,6 +78,10 @@ fun ToolMenu(studio: StudioViewModel, modifier: Modifier, newCanvas: () -> Unit,
         "Ubah" to listOf(
             Item("Balik H", "M11 2H13V22H11ZM9 6V18L2 18ZM15 6L22 18H15Z") { studio.engine.flip(true); studio.frame.intValue++ },
             Item("Balik V", "M2 11H22V13H2ZM6 9H18L18 2ZM6 15H18L6 22Z") { studio.engine.flip(false); studio.frame.intValue++ }),
+        "Retouch" to listOf(
+            retouch("Blur", BrushType.Blur, "M12 3A9 9 0 1 0 12.1 3ZM7 9H17V11H7ZM6 13H18V15H6Z"),
+            retouch("Klon", BrushType.Clone, "M9 3H15L14 12H20V17H4V12H10ZM4 19H20V21H4Z"),
+            retouch("Liquify", BrushType.Liquify, "M2 8C8 2 14 14 22 8V12C14 18 8 6 2 12ZM2 15C8 9 14 21 22 15V19C14 25 8 13 2 19Z")),
         "Warna" to listOf(
             Item("Sesuaikan", "M3 5H21V7H3ZM3 11H21V13H3ZM3 17H21V19H3ZM7 3H10V9H7ZM14 9H17V15H14Z") { close(); studio.dialog = "adjust" },
             Item("Abu-abu", "M12 2A10 10 0 1 0 12.1 2ZM12 5A7 7 0 0 1 12 19Z") { close(); studio.adjust(android.graphics.ColorMatrix().apply { setSaturation(0f) }) },

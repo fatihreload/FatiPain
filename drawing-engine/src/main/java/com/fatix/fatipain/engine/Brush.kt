@@ -1,7 +1,10 @@
 package com.fatix.fatipain.engine
 
 enum class Texture { Smooth, Grain, Bristle, Wet }
-enum class BrushType { Pencil, Pen, Ink, Watercolor, Oil, Acrylic, Airbrush, Marker, Charcoal, Eraser }
+enum class BrushType { Pencil, Pen, Ink, Watercolor, Oil, Acrylic, Airbrush, Marker, Charcoal, Eraser, Blur, Clone, Liquify;
+    /** Retouch brushes change the layer's own pixels instead of adding paint. */
+    val retouch get() = ordinal >= Eraser.ordinal
+}
 
 data class Brush(
     val type: BrushType, val size: Float, val opacity: Float, val flow: Float, val spacing: Float,
@@ -26,6 +29,9 @@ fun defaultBrush(t: BrushType): Brush {
         BrushType.Marker -> b(30f, 0.6f, 1f, 0.06f, 0.85f, ps = false)
         BrushType.Charcoal -> b(36f, 0.95f, 0.5f, 0.1f, 0.5f, Texture.Grain, pf = true)
         BrushType.Eraser -> b(40f, 1f, 1f, 0.08f, 0.8f)
+        BrushType.Blur -> b(80f, 0.7f, 1f, 0.2f, 0.4f, ps = false)
+        BrushType.Clone -> b(60f, 1f, 1f, 0.15f, 0.7f, ps = false, stab = 0f)
+        BrushType.Liquify -> b(120f, 0.8f, 1f, 0.06f, 0.2f, ps = false, stab = 0f)
     }
     return brush.copy(wet = when (t) {
         BrushType.Watercolor -> 0.5f
