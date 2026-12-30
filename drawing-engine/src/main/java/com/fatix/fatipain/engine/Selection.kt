@@ -14,11 +14,30 @@ class Floating(val image: Bitmap, val hole: Map<Point, Bitmap>, private val cx: 
     /** Non-null: applying creates a new layer with this name. */
     var label: String? = null
 
-    fun matrix() = Matrix().also {
+    var distort = false
+    /** Extra x, y movement of each corner, clockwise from top left. */
+    val pull = FloatArray(8)
+
+    private fun source() = image.run { floatArrayOf(0f, 0f, width.toFloat(), 0f, width.toFloat(), height.toFloat(), 0f, height.toFloat()) }
+
+    private fun affine() = Matrix().also {
         it.postTranslate(-image.width / 2f, -image.height / 2f)
         it.postScale(if (flipped) -scale else scale, scale)
         it.postRotate(angle)
         it.postTranslate(cx + dx, cy + dy)
+    }
+
+    fun corners(): FloatArray {
+        val points = source()
+        affine().mapPoints(points)
+        for (i in 0..7) points[i] += pull[i]
+        return points
+    }
+
+    fun matrix(): Matrix {
+        if (pull.all { it == 0f }) return affine()
+        val warped = Matrix()
+        return if (warped.setPolyToPoly(source(), 0, corners(), 0, 4)) warped else affine()
     }
 }
 

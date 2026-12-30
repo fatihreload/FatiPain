@@ -10,8 +10,8 @@ android {
         applicationId = "com.fatix.fatipain"
         minSdk = 29
         targetSdk = 35
-        versionCode = 16
-        versionName = "0.16.0"
+        versionCode = 17
+        versionName = "0.17.0"
     }
     // Test signing only: replace with a private keystore before publishing.
     // Fixed TEST key so updates install over each other. Use a private key to publish.

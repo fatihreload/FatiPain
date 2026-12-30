@@ -154,6 +154,20 @@ fun DrawingEngine.filtered(matrix: ColorMatrix): Map<Point, Bitmap>? {
     }
 }
 
+/** The active layer with each colour channel passed through a curve. */
+fun DrawingEngine.curved(lut: IntArray): Map<Point, Bitmap>? {
+    if (!editable()) return null
+    val pixels = IntArray(SIDE * SIDE)
+    return layers[active].tiles.mapValues { (_, t) ->
+        t.getPixels(pixels, 0, SIDE, 0, 0, SIDE, SIDE)
+        for (i in pixels.indices) {
+            val c = pixels[i]
+            pixels[i] = (c and 0xFF000000.toInt()) or (lut[c ushr 16 and 255] shl 16) or (lut[c ushr 8 and 255] shl 8) or lut[c and 255]
+        }
+        Bitmap.createBitmap(SIDE, SIDE, Bitmap.Config.ARGB_8888).also { it.setPixels(pixels, 0, SIDE, 0, 0, SIDE, SIDE) }
+    }
+}
+
 fun DrawingEngine.flip(horizontal: Boolean) {
     if (!editable()) return
     val map = HashMap<Point, Bitmap>()

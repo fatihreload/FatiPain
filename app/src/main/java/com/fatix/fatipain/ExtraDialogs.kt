@@ -7,10 +7,29 @@ import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.text.input.KeyboardType
+import com.fatix.fatipain.engine.curveLut
 
 @Composable
 fun ExtraDialogs(studio: StudioViewModel) {
     fun close() { studio.dialog = "" }
+    if (studio.dialog == "curve") {
+        var shadows by remember { mutableFloatStateOf(64f) }
+        var mids by remember { mutableFloatStateOf(128f) }
+        var highlights by remember { mutableFloatStateOf(191f) }
+        AlertDialog(
+            onDismissRequest = ::close,
+            title = { Text("Kurva layer") },
+            text = {
+                Column {
+                    Text("Bayangan"); Slider(shadows, { shadows = it }, valueRange = 0f..255f)
+                    Text("Tengah"); Slider(mids, { mids = it }, valueRange = 0f..255f)
+                    Text("Terang"); Slider(highlights, { highlights = it }, valueRange = 0f..255f)
+                }
+            },
+            confirmButton = { TextButton({ close(); studio.curve(curveLut(shadows, mids, highlights)) }) { Text("Terapkan") } },
+            dismissButton = { TextButton(::close) { Text("Batal") } }
+        )
+    }
     if (studio.dialog == "adjust") {
         var brightness by remember { mutableFloatStateOf(0f) }
         var contrast by remember { mutableFloatStateOf(1f) }

@@ -14,6 +14,8 @@ class Viewport {
     /** Document points of the current tool gesture, for the on-screen outline. */
     val trace = mutableStateListOf<Offset>()
     var preview = Preview.Path
+    var mirrored by mutableStateOf(false)
+    val vertices = mutableStateListOf<Offset>()
     var locked by mutableStateOf(false)
     val guides = Guides()
     var grid by mutableStateOf(false)
@@ -33,6 +35,7 @@ class Viewport {
     fun newDocument(width: Int, height: Int) {
         document = IntSize(width, height)
         guides.mode = Guide.Off
+        vertices.clear()
         fit()
     }
 
@@ -48,7 +51,7 @@ class Viewport {
         val r = Math.toRadians(-degrees.toDouble())
         val x = v.x * cos(r).toFloat() - v.y * sin(r).toFloat()
         val y = v.x * sin(r).toFloat() + v.y * cos(r).toFloat()
-        return Offset(x / scale + document.width / 2f, y / scale + document.height / 2f)
+        return Offset((if (mirrored) -x else x) / scale + document.width / 2f, y / scale + document.height / 2f)
     }
 
     /** Straightens a canvas that was left only slightly tilted. */

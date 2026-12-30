@@ -23,7 +23,12 @@ fun ToolMenu(studio: StudioViewModel, modifier: Modifier, newCanvas: () -> Unit,
     val w = view.document.width.toFloat()
     val h = view.document.height.toFloat()
 
-    fun tool(name: String, t: Tool, path: String) = Item(name, path, studio.tool == t) { studio.tool = t; studio.message = null; close() }
+    fun tool(name: String, t: Tool, path: String) = Item(name, path, studio.tool == t) {
+        studio.tool = t
+        view.vertices.clear()
+        studio.message = if (t == Tool.Polygon) "Ketuk tiap sudut, lalu ketuk titik pertama untuk selesai" else null
+        close()
+    }
     fun retouch(name: String, t: BrushType, path: String) = Item(name, path, studio.tool == Tool.Brush && studio.type == t) {
         studio.type = t
         studio.tool = Tool.Brush
@@ -68,10 +73,12 @@ fun ToolMenu(studio: StudioViewModel, modifier: Modifier, newCanvas: () -> Unit,
             Item("Kisi", "M7 2H9V7H15V2H17V7H22V9H17V15H22V17H17V22H15V17H9V22H7V17H2V15H7V9H2V7H7ZM9 9V15H15V9Z", view.grid) { view.grid = !view.grid }),
         "Kamera" to listOf(
             Item("Pas", "M3 3H10V6H6V10H3ZM14 14H21V21H14V18H18Z") { view.fit() },
+            Item("Balik", "M11 2H13V22H11ZM9 6V18L2 12ZM15 6L22 12L15 18Z", view.mirrored) { view.mirrored = !view.mirrored },
             Item("Kunci", "M6 10V7A6 6 0 0 1 18 7V10H20V22H4V10ZM9 10H15V7A3 3 0 0 0 9 7Z", view.locked) { view.locked = !view.locked })
     ) else listOf(
         "Pilih" to listOf(
             tool("Lasso", Tool.Lasso, "M12 3C25 3 25 17 12 17L7 22L8 16C-2 13 1 3 12 3ZM12 6C3 6 3 14 12 14C21 14 21 6 12 6Z"),
+            tool("Poligon", Tool.Polygon, "M12 2L22 9L18 21H6L2 9ZM12 6L6 10L8 17H16L18 10Z"),
             tool("Tongkat", Tool.Wand, "M3 19L14 8L17 11L6 22ZM17 2L18 5L21 6L18 7L17 10L16 7L13 6L16 5Z"),
             tool("Warna", Tool.SameColor, "M12 2C18 9 20 12 20 15A8 7 0 0 1 4 15C4 12 6 9 12 2Z"),
             tool("Persegi", Tool.Select, "M3 3H9V5H5V9H3ZM15 3H21V9H19V5H15ZM3 15H5V19H9V21H3ZM19 15H21V21H15V19H19Z")),
@@ -84,6 +91,7 @@ fun ToolMenu(studio: StudioViewModel, modifier: Modifier, newCanvas: () -> Unit,
             retouch("Liquify", BrushType.Liquify, "M2 8C8 2 14 14 22 8V12C14 18 8 6 2 12ZM2 15C8 9 14 21 22 15V19C14 25 8 13 2 19Z")),
         "Warna" to listOf(
             Item("Sesuaikan", "M3 5H21V7H3ZM3 11H21V13H3ZM3 17H21V19H3ZM7 3H10V9H7ZM14 9H17V15H14Z") { close(); studio.dialog = "adjust" },
+            Item("Kurva", "M3 3H5V19H21V21H3ZM6 17C12 17 10 5 19 4V7C13 7 15 19 6 19Z") { close(); studio.dialog = "curve" },
             Item("Abu-abu", "M12 2A10 10 0 1 0 12.1 2ZM12 5A7 7 0 0 1 12 19Z") { close(); studio.adjust(android.graphics.ColorMatrix().apply { setSaturation(0f) }) },
             Item("Negatif", "M3 3H21V21H3ZM5 19L19 5V19Z") {
                 close()

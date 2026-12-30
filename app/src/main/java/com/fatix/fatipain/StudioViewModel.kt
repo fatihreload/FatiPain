@@ -12,7 +12,7 @@ import com.fatix.fatipain.canvas.Preview
 import com.fatix.fatipain.canvas.Viewport
 import com.fatix.fatipain.engine.*
 
-enum class Tool { Brush, Eyedropper, Fill, Gradient, Select, Lasso, Text, Crop, Line, Box, Circle, Wand, SameColor }
+enum class Tool { Brush, Eyedropper, Fill, Gradient, Select, Lasso, Text, Crop, Line, Box, Circle, Wand, SameColor, Polygon }
 
 class StudioViewModel(app: Application) : AndroidViewModel(app) {
     val viewport = Viewport()
@@ -42,6 +42,14 @@ class StudioViewModel(app: Application) : AndroidViewModel(app) {
         }
         return when (tool) {
             Tool.Brush -> null
+            Tool.Polygon -> { _, e ->
+                val points = viewport.vertices
+                if (points.size >= 3 && (points.first() - e).getDistance() <= 50f / viewport.scale) {
+                    lift(points.toList())
+                    points.clear()
+                } else points.add(e)
+                Unit
+            }
             Tool.Wand -> { _, e -> select(e, true) }
             Tool.SameColor -> { _, e -> select(e, false) }
             Tool.Line -> { a, b -> shape(listOf(a, b)) }
@@ -114,6 +122,14 @@ class StudioViewModel(app: Application) : AndroidViewModel(app) {
     fun adjust(matrix: android.graphics.ColorMatrix) {
         job {
             val result = withContext(Dispatchers.Default) { engine.filtered(matrix) }
+            if (result == null) message = "Layer is locked or hidden"
+            else engine.change { it.copy(tiles = result) }
+        }
+    }
+
+    fun curve(lut: IntArray) {
+        job {
+            val result = withContext(Dispatchers.Default) { engine.curved(lut) }
             if (result == null) message = "Layer is locked or hidden"
             else engine.change { it.copy(tiles = result) }
         }

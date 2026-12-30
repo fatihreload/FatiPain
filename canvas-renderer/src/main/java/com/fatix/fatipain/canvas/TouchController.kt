@@ -14,6 +14,7 @@ class TouchController(private val viewport: Viewport, private val engine: Drawin
     private var from = Offset.Zero
     private var moving = false
     private var grab = -1
+    private var corner = -1
     private var to = Offset.Zero
     private var drawing = -1
     private var byStylus = false
@@ -36,6 +37,10 @@ class TouchController(private val viewport: Viewport, private val engine: Drawin
                     val b = brush()
                     val eraserEnd = type == MotionEvent.TOOL_TYPE_ERASER
                     moving = engine.floating != null && !eraserEnd
+                    val start = viewport.toDocument(Offset(e.getX(i), e.getY(i)))
+                    corner = engine.floating?.takeIf { it.distort }?.corners()?.let { q ->
+                        (0..3).firstOrNull { (Offset(q[2 * it], q[2 * it + 1]) - start).getDistance() <= 70f / viewport.scale }
+                    } ?: -1
                     from = viewport.toDocument(Offset(e.getX(i), e.getY(i)))
                     grab = if (eraserEnd) -1 else viewport.guides.handle(from, 70f / viewport.scale)
                     pending = if (moving || grab >= 0) ({ _: Offset, _: Offset -> }) else if (eraserEnd) null else action()
@@ -76,7 +81,10 @@ class TouchController(private val viewport: Viewport, private val engine: Drawin
     private fun add(e: MotionEvent, i: Int, finishing: Boolean = false) {
         val p = viewport.toDocument(Offset(e.getX(i), e.getY(i)))
         if (grab >= 0) viewport.guides.move(grab, p)
-        else if (moving) engine.floating?.let { it.dx += p.x - to.x; it.dy += p.y - to.y }
+        else if (moving) engine.floating?.let {
+            if (corner >= 0) { it.pull[2 * corner] += p.x - to.x; it.pull[2 * corner + 1] += p.y - to.y }
+            else { it.dx += p.x - to.x; it.dy += p.y - to.y }
+        }
         else if (pending != null) viewport.trace.add(p)
         to = p
         // A lifting stylus reports near-zero pressure, so keep a small floor.

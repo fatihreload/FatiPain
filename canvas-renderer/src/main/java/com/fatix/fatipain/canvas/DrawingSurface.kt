@@ -45,7 +45,7 @@ fun DrawingSurface(
         withTransform({
             translate(size.width / 2 + viewport.offset.x, size.height / 2 + viewport.offset.y)
             rotate(viewport.degrees, Offset.Zero)
-            scale(viewport.scale, viewport.scale, Offset.Zero)
+            scale(if (viewport.mirrored) -viewport.scale else viewport.scale, viewport.scale, Offset.Zero)
             translate(-w / 2, -h / 2)
         }) {
             val area = Size(w, h)
@@ -83,6 +83,15 @@ fun DrawingSurface(
                 if (s == Symmetry.Horizontal || s == Symmetry.Quad) drawLine(Color(0xFF12B5A5), Offset(0f, h / 2), Offset(w, h / 2), line)
             }
             // Outside the clip: vanishing points may sit beyond the canvas.
+            val teal = Color(0xFF12B5A5)
+            val corners = viewport.vertices
+            corners.forEachIndexed { k, p ->
+                drawCircle(teal, 10f / viewport.scale, p)
+                if (k > 0) drawLine(teal, corners[k - 1], p, 3f / viewport.scale)
+            }
+            engine.floating?.takeIf { it.distort }?.corners()?.let { q ->
+                for (k in 0..3) drawCircle(teal, 18f / viewport.scale, Offset(q[2 * k], q[2 * k + 1]))
+            }
             drawGuides(viewport.guides, maxOf(w, h), 2f / viewport.scale)
         }
     }

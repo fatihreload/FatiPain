@@ -27,6 +27,7 @@ fun SelectionPanel(studio: StudioViewModel) {
     GlassBar {
         studio.frame.intValue
         TextButton({ redraw { f.flipped = !f.flipped } }) { Text("Flip") }
+        FilterChip(f.distort, { redraw { f.distort = !f.distort } }, { Text("Distorsi") })
         if (f.label == null) FilterChip(f.keep, { redraw { f.keep = !f.keep } }, { Text("Keep original") })
         if (f.label == null) TextButton({ redraw { engine.deleteFloating() } }) { Text("Delete") }
         TextButton({ redraw { engine.cancel() } }) { Text("Cancel") }
