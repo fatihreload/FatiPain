@@ -30,9 +30,9 @@ fun DrawingEngine.pick(x: Int, y: Int, paper: Int): Int? {
     return if (Color.alpha(c) == 0) null else c or 0xFF000000.toInt()
 }
 
-fun DrawingEngine.gradient(x0: Float, y0: Float, x1: Float, y1: Float, color: Int): Boolean {
-    if (!editable() || !smallEnough()) return false
-    if (x0 == x1 && y0 == y1) return true
+fun DrawingEngine.gradient(x0: Float, y0: Float, x1: Float, y1: Float, color: Int): Map<Point, Bitmap>? {
+    if (!editable() || !smallEnough()) return null
+    if (x0 == x1 && y0 == y1) return layers[active].tiles
     val paint = Paint().apply {
         isDither = true
         shader = LinearGradient(x0, y0, x1, y1, color, color and 0x00FFFFFF, Shader.TileMode.CLAMP)
@@ -43,16 +43,15 @@ fun DrawingEngine.gradient(x0: Float, y0: Float, x1: Float, y1: Float, color: In
         Canvas(tile).apply { translate(1f - i * TILE, 1f - j * TILE); drawPaint(paint) }
         composite(map, Point(i, j), tile)
     }
-    change { it.copy(tiles = map) }
-    return true
+    return map
 }
 
 /** Flood fill bounded by the active layer's own pixels. */
-fun DrawingEngine.fill(x: Int, y: Int, color: Int, tolerance: Int = 40): Boolean {
-    if (!editable() || !smallEnough()) return false
+fun DrawingEngine.fill(x: Int, y: Int, color: Int, tolerance: Int = 40): Map<Point, Bitmap>? {
+    if (!editable() || !smallEnough()) return null
     val w = width
     val h = height
-    if (x !in 0 until w || y !in 0 until h) return true
+    if (x !in 0 until w || y !in 0 until h) return layers[active].tiles
     val image = Bitmap.createBitmap(w, h, Bitmap.Config.ARGB_8888)
     val canvas = Canvas(image)
     layers[active].tiles.forEach { (k, t) ->
@@ -98,8 +97,7 @@ fun DrawingEngine.fill(x: Int, y: Int, color: Int, tolerance: Int = 40): Boolean
         }
         if (any) composite(map, Point(i, j), Bitmap.createBitmap(buffer, SIDE, SIDE, Bitmap.Config.ARGB_8888))
     }
-    change { it.copy(tiles = map) }
-    return true
+    return map
 }
 
 fun DrawingEngine.flip(horizontal: Boolean) {

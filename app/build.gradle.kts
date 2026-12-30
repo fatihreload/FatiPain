@@ -10,13 +10,20 @@ android {
         applicationId = "com.fatix.fatipain"
         minSdk = 29
         targetSdk = 35
-        versionCode = 5
-        versionName = "0.5.0"
+        versionCode = 6
+        versionName = "0.6.0"
     }
     // Test signing only: replace with a private keystore before publishing.
     // Fixed TEST key so updates install over each other. Use a private key to publish.
     signingConfigs { getByName("debug") { storeFile = file("test.keystore"); storePassword = "android"; keyAlias = "test"; keyPassword = "android" } }
-    buildTypes { release { signingConfig = signingConfigs.getByName("debug") } }
+    buildTypes {
+        release {
+            signingConfig = signingConfigs.getByName("debug")
+            isMinifyEnabled = true
+            isShrinkResources = true
+            proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"))
+        }
+    }
     compileOptions { sourceCompatibility = JavaVersion.VERSION_17; targetCompatibility = JavaVersion.VERSION_17 }
     kotlinOptions { jvmTarget = "17" }
 }

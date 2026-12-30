@@ -5,6 +5,11 @@ import androidx.compose.foundation.layout.*
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.*
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.ImageBitmap
+import androidx.compose.ui.graphics.asImageBitmap
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
 import androidx.compose.ui.unit.dp
 import com.fatix.fatipain.engine.*
 import kotlin.math.roundToInt
@@ -12,7 +17,7 @@ import kotlin.math.roundToInt
 @Composable
 fun LayerPanel(studio: StudioViewModel, modifier: Modifier) {
     val engine = studio.engine
-    studio.frame.intValue // recompose after engine changes
+    studio.revision // recompose only when the document changes
     val layer = engine.layers[engine.active]
     var renaming by remember { mutableStateOf<String?>(null) }
     var menu by remember { mutableStateOf(false) }
@@ -23,9 +28,10 @@ fun LayerPanel(studio: StudioViewModel, modifier: Modifier) {
             engine.layers.indices.reversed().forEach { i ->
                 val l = engine.layers[i]
                 Row(Modifier.fillMaxWidth()
-                    .background(if (i == engine.active) MaterialTheme.colorScheme.primary.copy(alpha = 0.22f) else androidx.compose.ui.graphics.Color.Transparent)
+                    .background(if (i == engine.active) MaterialTheme.colorScheme.primary.copy(alpha = 0.22f) else Color.Transparent)
                     .clickable { act { select(i) } }, verticalAlignment = Alignment.CenterVertically) {
                     Checkbox(l.visible, { act { select(i); change { it.copy(visible = !it.visible) } } })
+                    key(l.id) { Preview(l, engine.width, engine.height) }
                     Text((if (l.clip) "↳ " else "") + l.name + (if (l.locked) " 🔒" else ""))
                 }
             }
@@ -67,6 +73,16 @@ fun LayerPanel(studio: StudioViewModel, modifier: Modifier) {
             dismissButton = { TextButton({ renaming = null }) { Text("Cancel") } }
         )
     }
+}
+
+@Composable
+private fun Preview(layer: Layer, width: Int, height: Int) {
+    // Rebuilt only when this layer's pixels change.
+    val image by produceState<ImageBitmap?>(null, layer.tiles, width, height) {
+        value = withContext(Dispatchers.Default) { thumbnail(layer.tiles, width, height).asImageBitmap() }
+    }
+    Box(Modifier.size(40.dp).background(Color.White)) { image?.let { Image(it, null, Modifier.fillMaxSize()) } }
+    Spacer(Modifier.width(8.dp))
 }
 
 @Composable

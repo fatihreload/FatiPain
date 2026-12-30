@@ -31,7 +31,7 @@ fun StudioScreen(studio: StudioViewModel) {
         BrushPanel(studio)
         GlassBar {
             val engine = studio.engine
-            studio.frame.intValue
+            studio.revision
             TextButton({ engine.undo(); studio.frame.intValue++ }, enabled = engine.canUndo) { Text("Undo") }
             TextButton({ engine.redo(); studio.frame.intValue++ }, enabled = engine.canRedo) { Text("Redo") }
             TextButton({ showLayers = !showLayers }) { Text("Layers") }

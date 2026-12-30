@@ -17,36 +17,42 @@ data class Layer(
 private fun paintOf(l: Layer) = Paint().apply { alpha = (l.opacity * 255).toInt(); blendMode = l.blend.mode }
 private val source = Rect(1, 1, TILE + 1, TILE + 1)
 
-private fun Canvas.tiles(map: Map<Point, Bitmap>, paint: Paint) = map.forEach { (k, t) ->
-    drawBitmap(t, source, Rect(k.x * TILE, k.y * TILE, (k.x + 1) * TILE, (k.y + 1) * TILE), paint)
+private fun Canvas.tiles(map: Map<Point, Bitmap>, paint: Paint, target: Rect) = map.forEach { (k, t) ->
+    target.set(k.x * TILE, k.y * TILE, (k.x + 1) * TILE, (k.y + 1) * TILE)
+    drawBitmap(t, source, target, paint)
 }
 
+/** Offscreen buffers are used only where blending really needs one. */
 fun DrawingEngine.render(c: Canvas, filter: Boolean, isolate: Boolean) {
+    val target = Rect()
     val plain = Paint().apply { isFilterBitmap = filter }
     val mask = Paint().apply { blendMode = BlendMode.DST_IN }
     val current = brush
     fun content(i: Int) {
         val l = layers[i]
-        if (i != active || current == null) c.tiles(l.tiles, plain)
-        else if (current.type == BrushType.Eraser) c.tiles(working, plain)
+        if (i != active || current == null) c.tiles(l.tiles, plain, target)
+        else if (current.type == BrushType.Eraser) c.tiles(working, plain, target)
         else {
-            c.tiles(l.tiles, plain)
+            c.tiles(l.tiles, plain, target)
             val top = Paint(plain).apply { alpha = (current.opacity * 255).toInt() }
             if (l.alphaLock) {
                 c.saveLayer(null, Paint().apply { blendMode = BlendMode.SRC_ATOP })
-                c.tiles(stroke, top)
+                c.tiles(stroke, top, target)
                 c.restore()
-            } else c.tiles(stroke, top)
+            } else c.tiles(stroke, top, target)
         }
     }
-    val all = if (isolate) c.saveLayer(null, null) else c.save()
+    val blended = isolate && layers.any { it.blend != Blend.Normal }
+    val all = if (blended) c.saveLayer(null, null) else c.save()
     var i = 0
     while (i < layers.size) {
         var j = i + 1
         while (j < layers.size && layers[j].clip) j++
         val base = layers[i]
         if (base.visible) {
-            val group = c.saveLayer(null, paintOf(base))
+            val buffered = base.opacity < 1f || base.blend != Blend.Normal || j > i + 1 ||
+                (i == active && current != null && base.alphaLock)
+            val group = if (buffered) c.saveLayer(null, paintOf(base)) else c.save()
             content(i)
             for (k in i + 1 until j) if (layers[k].visible) {
                 c.saveLayer(null, paintOf(layers[k]))
@@ -59,6 +65,14 @@ fun DrawingEngine.render(c: Canvas, filter: Boolean, isolate: Boolean) {
         i = j
     }
     c.restoreToCount(all)
+}
+
+/** Small preview of one layer. Safe off the main thread: committed tiles never change. */
+fun thumbnail(tiles: Map<Point, Bitmap>, width: Int, height: Int): Bitmap {
+    val scale = 96f / maxOf(width, height)
+    val out = Bitmap.createBitmap(maxOf(1, (width * scale).toInt()), maxOf(1, (height * scale).toInt()), Bitmap.Config.ARGB_8888)
+    Canvas(out).apply { scale(scale, scale); tiles(tiles, Paint(Paint.FILTER_BITMAP_FLAG), Rect()) }
+    return out
 }
 
 private fun DrawingEngine.nextId() = layers.maxOf { it.id } + 1

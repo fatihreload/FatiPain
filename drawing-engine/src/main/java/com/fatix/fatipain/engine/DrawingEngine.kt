@@ -25,6 +25,8 @@ class DrawingEngine {
     private var used = 0
     private val maxTiles = (Runtime.getRuntime().maxMemory() / 2 / (SIDE * SIDE * 4)).toInt()
     var full = false; private set
+    /** Changes only when the document changes, not on every pointer move. */
+    var revision = 0; private set
     var brush: Brush? = null; private set
     private val canvas = Canvas()
     private val dab = Paint(Paint.FILTER_BITMAP_FLAG or Paint.ANTI_ALIAS_FLAG)
@@ -46,7 +48,7 @@ class DrawingEngine {
         reset(w, h); layers = list; active = index.coerceIn(list.indices); trim()
     }
 
-    fun select(index: Int) { cancel(); active = index.coerceIn(layers.indices) }
+    fun select(index: Int) { cancel(); revision++; active = index.coerceIn(layers.indices) }
 
     /** Every document change goes through here. Committed bitmaps are never modified again. */
     fun commit(next: List<Layer>, index: Int = active) {
@@ -56,7 +58,16 @@ class DrawingEngine {
         trim()
     }
 
+    /** Frees old history and cached brush tips when the system is short of memory. */
+    fun trimMemory() {
+        while (past.size > 5) past.removeFirst()
+        future.clear()
+        if (brush == null) tips.clear()
+        trim()
+    }
+
     private fun trim() {
+        revision++
         fun count() = (past + future + listOf(layers to active))
             .flatMap { s -> s.first.flatMap { it.tiles.values } }.toHashSet().size
         used = count()

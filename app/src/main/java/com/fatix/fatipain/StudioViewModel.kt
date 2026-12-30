@@ -33,7 +33,6 @@ class StudioViewModel(app: Application) : AndroidViewModel(app) {
     var message by mutableStateOf<String?>(null)
 
     fun toolAction(): ((Offset, Offset) -> Unit)? {
-        fun report(ok: Boolean) { message = if (ok) null else "Blocked: layer locked or hidden, or canvas over 16 MP" }
         return when (tool) {
             Tool.Brush -> null
             Tool.Eyedropper -> { _, end ->
@@ -42,8 +41,19 @@ class StudioViewModel(app: Application) : AndroidViewModel(app) {
                     tool = Tool.Brush
                 }
             }
-            Tool.Fill -> { _, end -> report(engine.fill(end.x.toInt(), end.y.toInt(), color.toInt())) }
-            Tool.Gradient -> { start, end -> report(engine.gradient(start.x, start.y, end.x, end.y, color.toInt())) }
+            Tool.Fill -> { _, end -> paintInBackground { engine.fill(end.x.toInt(), end.y.toInt(), color.toInt()) } }
+            Tool.Gradient -> { start, end -> paintInBackground { engine.gradient(start.x, start.y, end.x, end.y, color.toInt()) } }
+        }
+    }
+
+    val revision by derivedStateOf { frame.intValue; engine.revision }
+
+    private fun paintInBackground(work: () -> Map<android.graphics.Point, android.graphics.Bitmap>?) {
+        job {
+            val old = engine.layers[engine.active].tiles
+            val result = withContext(Dispatchers.Default) { work() }
+            if (result == null) message = "Blocked: layer locked or hidden, or canvas over 16 MP"
+            else if (result !== old) engine.change { it.copy(tiles = result) }
         }
     }
 
