@@ -9,8 +9,10 @@ const val SIDE = TILE + 2
 
 /** Raster engine with sparse tiles: memory is used only where paint exists. */
 class DrawingEngine {
-    private var width = 2048
-    private var height = 2048
+    var width = 2048; private set
+    var height = 2048; private set
+    var mirrorX = false
+    var mirrorY = false
     var layers = listOf(Layer(1, "Layer 1")); private set
     var active = 0; private set
     val stroke = HashMap<Point, Bitmap>()
@@ -104,6 +106,13 @@ class DrawingEngine {
     }
 
     private fun stamp(b: Brush, cx: Float, cy: Float, p: Float, angle: Float) {
+        stampOne(b, cx, cy, p, angle)
+        if (mirrorX) stampOne(b, width - cx, cy, p, 180 - angle)
+        if (mirrorY) stampOne(b, cx, height - cy, p, -angle)
+        if (mirrorX && mirrorY) stampOne(b, width - cx, height - cy, p, 180 + angle)
+    }
+
+    private fun stampOne(b: Brush, cx: Float, cy: Float, p: Float, angle: Float) {
         val force = p.coerceIn(0.05f, 1f)
         val r = b.size / 2 * if (b.pressureSize) 0.2f + 0.8f * force else 1f
         val erase = b.type == BrushType.Eraser

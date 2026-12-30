@@ -19,8 +19,9 @@ fun StudioScreen(studio: StudioViewModel) {
     var showLayers by remember { mutableStateOf(false) }
     var creating by remember { mutableStateOf(false) }
     Box(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background)) {
-        DrawingSurface(viewport, studio.engine, studio.frame, { studio.brush }, { studio.color.toInt() }, Modifier.fillMaxSize())
-        if (showLayers) LayerPanel(studio, Modifier.align(Alignment.TopEnd).safeDrawingPadding().padding(8.dp))
+        DrawingSurface(viewport, studio.engine, studio.frame, { studio.brush }, { studio.color.toInt() }, studio::toolAction, Modifier.fillMaxSize())
+        ToolBar(studio, Modifier.align(Alignment.TopCenter).safeDrawingPadding().padding(8.dp))
+        if (showLayers) LayerPanel(studio, Modifier.align(Alignment.TopEnd).safeDrawingPadding().padding(top = 80.dp, end = 8.dp))
         val full by remember { derivedStateOf { studio.frame.intValue; studio.engine.full } }
         if (full) Text("Memory limit reached. Use a smaller canvas.", Modifier.align(Alignment.TopCenter).safeDrawingPadding(), MaterialTheme.colorScheme.error)
         Column(

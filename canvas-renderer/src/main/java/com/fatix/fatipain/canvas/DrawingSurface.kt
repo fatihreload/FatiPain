@@ -21,11 +21,13 @@ import androidx.compose.ui.layout.onSizeChanged
 @Composable
 fun DrawingSurface(
     viewport: Viewport, engine: DrawingEngine, frame: MutableIntState,
-    brush: () -> Brush, color: () -> Int, modifier: Modifier = Modifier
+    brush: () -> Brush, color: () -> Int,
+    action: () -> ((Offset, Offset) -> Unit)?, modifier: Modifier = Modifier
 ) {
     val touch = remember { TouchController(viewport, engine) { frame.intValue++ } }
     touch.brush = brush
     touch.color = color
+    touch.action = action
     val checker = remember {
         val pixels = IntArray(64 * 64) { i ->
             if ((i % 64 / 32 + i / 64 / 32) % 2 == 0) 0xFFFFFFFF.toInt() else 0xFFCCCCCC.toInt()
@@ -56,6 +58,14 @@ fun DrawingSurface(
             frame.intValue // redraw when the engine changes
             clipRect(0f, 0f, w, h) {
                 drawIntoCanvas { engine.render(it.nativeCanvas, viewport.scale < 2f, viewport.paper == Paper.Transparent) }
+                val line = 2f / viewport.scale
+                if (viewport.grid) for (k in 1..7) {
+                    drawLine(Color(0x77808080), Offset(w * k / 8, 0f), Offset(w * k / 8, h), line)
+                    drawLine(Color(0x77808080), Offset(0f, h * k / 8), Offset(w, h * k / 8), line)
+                }
+                val s = viewport.symmetry
+                if (s == Symmetry.Vertical || s == Symmetry.Quad) drawLine(Color(0xFF12B5A5), Offset(w / 2, 0f), Offset(w / 2, h), line)
+                if (s == Symmetry.Horizontal || s == Symmetry.Quad) drawLine(Color(0xFF12B5A5), Offset(0f, h / 2), Offset(w, h / 2), line)
             }
         }
     }

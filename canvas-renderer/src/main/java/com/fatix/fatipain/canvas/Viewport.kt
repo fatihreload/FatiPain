@@ -5,10 +5,13 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.unit.IntSize
 import kotlin.math.*
 
-enum class Paper { White, Cream, Black, Transparent }
+enum class Paper(val argb: Int) { White(-1), Cream(0xFFF3E9D2.toInt()), Black(0xFF000000.toInt()), Transparent(0) }
+enum class Symmetry { Off, Vertical, Horizontal, Quad }
 
 class Viewport {
     var document by mutableStateOf(IntSize(2048, 2048)); private set
+    var grid by mutableStateOf(false)
+    var symmetry by mutableStateOf(Symmetry.Off)
     var paper by mutableStateOf(Paper.White)
     var scale by mutableFloatStateOf(1f); private set
     var degrees by mutableFloatStateOf(0f); private set

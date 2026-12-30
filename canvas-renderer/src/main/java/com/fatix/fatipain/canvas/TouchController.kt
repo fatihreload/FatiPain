@@ -9,6 +9,10 @@ import kotlin.math.*
 class TouchController(private val viewport: Viewport, private val engine: DrawingEngine, private val changed: () -> Unit) {
     lateinit var brush: () -> Brush
     lateinit var color: () -> Int
+    lateinit var action: () -> ((Offset, Offset) -> Unit)?
+    private var pending: ((Offset, Offset) -> Unit)? = null
+    private var from = Offset.Zero
+    private var to = Offset.Zero
     private var drawing = -1
     private var byStylus = false
     private var stylusSeen = false
@@ -28,7 +32,10 @@ class TouchController(private val viewport: Viewport, private val engine: Drawin
                     drawing = id
                     byStylus = stylus
                     val b = brush()
-                    engine.begin(if (type == MotionEvent.TOOL_TYPE_ERASER) defaultBrush(BrushType.Eraser) else b, color())
+                    val eraserEnd = type == MotionEvent.TOOL_TYPE_ERASER
+                    pending = if (eraserEnd) null else action()
+                    from = viewport.toDocument(Offset(e.getX(i), e.getY(i)))
+                    if (pending == null) engine.begin(if (eraserEnd) defaultBrush(BrushType.Eraser) else b, color())
                     add(e, i)
                 } else if (!byStylus && drawing != -1 && e.eventTime - e.downTime < 250) stop(false)
             }
@@ -59,13 +66,17 @@ class TouchController(private val viewport: Viewport, private val engine: Drawin
 
     private fun add(e: MotionEvent, i: Int, finishing: Boolean = false) {
         val p = viewport.toDocument(Offset(e.getX(i), e.getY(i)))
+        to = p
         // A lifting stylus reports near-zero pressure, so keep a small floor.
         engine.point(p.x, p.y, if (byStylus) e.getPressure(i).coerceAtLeast(0.05f) else 1f, finishing)
     }
 
     private fun stop(keep: Boolean) {
         if (drawing == -1) return
-        if (keep) engine.end() else engine.cancel()
+        val tool = pending
+        if (tool != null) { if (keep) tool(from, to) }
+        else if (keep) engine.end() else engine.cancel()
+        pending = null
         drawing = -1
         byStylus = false
     }
